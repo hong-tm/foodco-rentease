@@ -9,11 +9,16 @@ import {
 } from '../db/userModel.js'
 import type { AuthType } from '../lib/auth.js'
 import { updateStallSchema } from '../lib/sharedType.js'
+import {
+  canReadStallOwners,
+  requireSession,
+  stallsVisibleTo,
+} from '../lib/stallAccess.js'
 import { tryCatch } from '../lib/try-catch.js'
 import { adminVerify } from '../lib/verifyuser.js'
 
 export const stallsRoute = new Hono<AuthType>()
-  .get('/', async (c) => {
+  .get('/', requireSession(), async (c) => {
     const stalls = await StallTable.findAll({
       order: ['stallNumber'],
       include: [
@@ -30,7 +35,7 @@ export const stallsRoute = new Hono<AuthType>()
       return c.json({ message: 'Stalls not found!' }, 404)
     }
 
-    return c.json({ stall: stalls }, 200)
+    return c.json({ stall: await stallsVisibleTo(c.var.user, stalls) }, 200)
   })
   .get('/numbers', async (c) => {
     const stalls = await StallTable.findAll({
@@ -54,7 +59,7 @@ export const stallsRoute = new Hono<AuthType>()
 
     return c.json({ tierPrice: validatedTierPrice }, 200)
   })
-  .get('/current-vacancy', async (c) => {
+  .get('/current-vacancy', requireSession(), async (c) => {
     const allStalls = await StallTable.findAll({
       order: ['stallNumber'],
       include: [
@@ -76,21 +81,24 @@ export const stallsRoute = new Hono<AuthType>()
     return c.json(
       {
         totalStalls: allStalls.length,
-        stalls: rentedStalls,
+        stalls: await stallsVisibleTo(c.var.user, rentedStalls),
       },
       200,
     )
   })
-  .get('/:stallOwner', async (c) => {
+  .get('/:stallOwner', requireSession(), async (c) => {
     const stallOwner = c.req.param('stallOwner')
+    const viewer = c.var.user
 
-    // Find user by ID first
+    if (viewer.id !== stallOwner && !(await canReadStallOwners(viewer))) {
+      return c.json({ message: 'You can only view your own stalls.' }, 403)
+    }
+
     const user = await UserTable.findByPk(stallOwner)
     if (!user) {
       return c.json({ message: 'User not found' }, 404)
     }
 
-    // Get all stalls owned by this user
     const stalls = await StallTable.findAll({
       where: {
         stallOwner: stallOwner,
@@ -129,25 +137,20 @@ export const stallsRoute = new Hono<AuthType>()
       const { stallId } = c.req.valid('param')
       const body = c.req.valid('json')
 
-      // Get user id from email
-      const user = await UserTable.findOne({
-        where: {
-          email: body.stallOwner,
-        },
-      })
-
-      if (!user) {
-        return c.json({ message: 'User not found' }, 404)
-      }
-
-      // Find the stall first
       const stall = await StallTable.findByPk(stallId)
 
       if (!stall) {
         return c.json({ message: 'Stall not found' }, 404)
       }
 
-      // Update stall data
+      const tenant = body.rentStatus
+        ? await UserTable.findOne({ where: { email: body.stallOwner } })
+        : null
+
+      if (body.rentStatus && !tenant) {
+        return c.json({ message: 'User not found' }, 404)
+      }
+
       const { data: updatedStall, error } = await tryCatch(
         stall.update({
           stallNumber: body.stallNumber,
@@ -155,10 +158,10 @@ export const stallsRoute = new Hono<AuthType>()
           description: body.description,
           stallImage: body.stallImage,
           stallSize: body.stallSize,
-          stallOwner: user?.id || undefined,
+          stallOwner: tenant?.id ?? null,
           rentStatus: body.rentStatus,
-          startAt: body.startAt,
-          endAt: body.endAt,
+          startAt: body.rentStatus ? body.startAt : null,
+          endAt: body.rentStatus ? body.endAt : null,
           stallTierNo: body.stallTierNumber.tierId,
         }),
       )

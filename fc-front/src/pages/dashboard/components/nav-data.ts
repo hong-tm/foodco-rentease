@@ -153,7 +153,13 @@ export const navByRole: Record<Role, RoleNav> = {
         ],
       },
     ],
-    secondary: [],
+    secondary: [
+      {
+        title: 'Send feedback',
+        url: '/dashboard/send-feedback',
+        icon: SendIcon,
+      },
+    ],
     quick: [
       {
         title: 'Payment records',
@@ -195,7 +201,13 @@ export const navByRole: Record<Role, RoleNav> = {
         ],
       },
     ],
-    secondary: [],
+    secondary: [
+      {
+        title: 'Send feedback',
+        url: '/dashboard/send-feedback',
+        icon: SendIcon,
+      },
+    ],
     quick: [
       {
         title: 'Apply for a stall',

@@ -1,6 +1,7 @@
 import * as React from 'react'
 import { ChevronLeftIcon, ChevronRightIcon, SearchIcon } from 'lucide-react'
 
+import { countLabel } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 import { Button } from '@/components/ui/button'
@@ -161,8 +162,8 @@ export function TablePager({
     <div className="flex items-center justify-between gap-3 border-t px-4 py-2.5 md:px-5">
       <p className="type-meta text-muted-foreground tabular-nums">
         {pages > 1
-          ? `${first}–${last} of ${total} ${noun}`
-          : `${total} ${noun}`}
+          ? `${first}–${last} of ${countLabel(total, noun)}`
+          : countLabel(total, noun)}
       </p>
       {pages > 1 ? (
         <ButtonGroup aria-label="Pages">

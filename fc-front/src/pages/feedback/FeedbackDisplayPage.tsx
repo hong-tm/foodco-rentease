@@ -12,7 +12,7 @@ import {
   Trash2Icon,
 } from 'lucide-react'
 
-import { formatDate } from '@/lib/format'
+import { countLabel, formatDate } from '@/lib/format'
 import { ratingColor } from '@/lib/rating'
 import { cn } from '@/lib/utils'
 
@@ -140,7 +140,7 @@ export function FeedbackDisplayPage() {
     <div className="flex flex-col gap-4 md:gap-5">
       <PageHeader title="Feedback">
         {data
-          ? `${all.length} responses across ${stalls.length} stalls. Average rating ${average.toFixed(1)} of 4, with ${unhappy} unhappy or angry.`
+          ? `${countLabel(all.length, 'response')} across ${countLabel(stalls.length, 'stall')}. Average rating ${average.toFixed(1)} of 4, with ${unhappy} unhappy or angry.`
           : 'What customers say about each stall.'}
       </PageHeader>
 
@@ -248,7 +248,7 @@ export function FeedbackDisplayPage() {
                 ))}
               </ul>
             ) : null}
-            {data ? <TablePager pager={pager} noun="responses" /> : null}
+            {data ? <TablePager pager={pager} noun="response" /> : null}
           </TablePanel>
 
           <div className="flex flex-col gap-4 xl:sticky xl:top-16 xl:max-h-[calc(100svh-5rem)] xl:overflow-y-auto xl:overscroll-contain xl:[scrollbar-width:thin]">

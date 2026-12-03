@@ -18,6 +18,15 @@ export function formatSignedPercent(value: number) {
   return `${value < 0 ? '−' : '+'}${Math.abs(value).toFixed(1)}%`
 }
 
+/** "1 response", "3 responses" */
+export function countLabel(
+  n: number,
+  singular: string,
+  plural = `${singular}s`,
+) {
+  return `${n} ${n === 1 ? singular : plural}`
+}
+
 /** "5 Dec 2026" */
 export function formatDate(value: Date | string | number) {
   return new Date(value).toLocaleDateString('en-GB', {

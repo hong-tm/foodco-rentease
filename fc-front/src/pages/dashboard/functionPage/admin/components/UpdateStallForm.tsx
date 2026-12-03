@@ -1,12 +1,11 @@
+import { fetchUsersQueryOptions } from '@/api/adminApi'
 import {
   fetchStallTierPricesQueryOptions,
-  fetchStallsQueryOptions,
   stallsQueryKey,
   updateStall,
-  type GetStallsResponse,
   type StallFormProps,
 } from '@/api/stallApi'
-import { stallsCollection } from '@/db/collections'
+import { stallsCollection, useNotificationRows } from '@/db/collections'
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { StallUserAttributes } from '@server/db/userModel'
 import { updateStallSchema } from '@server/lib/sharedType'
@@ -61,15 +60,32 @@ function PricePreview({
   )
 }
 
+function useTenantOptions(stallNumber: number) {
+  const { data: usersData } = useQuery(fetchUsersQueryOptions)
+  const { data: appointments } = useNotificationRows()
+  const approvedIds = new Set(
+    (appointments ?? [])
+      .filter(
+        (appointment) =>
+          appointment.notificationRead === true &&
+          appointment.stallNumber === stallNumber,
+      )
+      .map((appointment) => appointment.userId),
+  )
+  const users = usersData?.users ?? []
+  return {
+    approved: users.filter((user) => approvedIds.has(user.id)),
+    others: users.filter((user) => !approvedIds.has(user.id)),
+  }
+}
+
 function StallFormFields({
   form,
-  data,
   stall,
   handleTierSelect,
   tierData,
 }: {
   form: UseFormReturn<z.input<typeof updateStallSchema>>
-  data: GetStallsResponse
   stall: StallUserAttributes
   handleTierSelect: (
     value: string,
@@ -77,22 +93,13 @@ function StallFormFields({
   ) => void
   tierData: { id: number; name: string; price: number }[]
 }) {
-  // Deduplicate owners by email
-  const uniqueOwners = data?.stall
-    ? Array.from(
-        new Map(
-          data.stall
-            .filter((stall) => stall.stallOwnerId && stall.stallOwnerId.email)
-            .map((stall) => [stall.stallOwnerId.email, stall.stallOwnerId]),
-        ).values(),
-      )
-    : []
+  const tenants = useTenantOptions(stall.stallNumber)
+  const rented = useWatch({ control: form.control, name: 'rentStatus' })
 
   return (
     <div className="grid gap-4">
       <fieldset className="grid gap-4">
         <legend className="type-strong mb-3">Stall</legend>
-        {/* Stall Name Field */}
         <FormField
           control={form.control}
           name="stallName"
@@ -107,7 +114,6 @@ function StallFormFields({
           )}
         />
 
-        {/* Description Field */}
         <FormField
           control={form.control}
           name="description"
@@ -143,7 +149,6 @@ function StallFormFields({
             )}
           />
 
-          {/* Updated Stall Tier Field */}
           <FormField
             control={form.control}
             name="stallTierNumber"
@@ -177,7 +182,6 @@ function StallFormFields({
             )}
           />
         </div>
-        {/* Stall Image Field */}
         <FormField
           control={form.control}
           name="stallImage"
@@ -194,44 +198,11 @@ function StallFormFields({
       </fieldset>
       <fieldset className="grid gap-4 border-t pt-5">
         <legend className="type-strong mb-3">Lease</legend>
-        {/* Stall Owner Field */}
-        <FormField
-          control={form.control}
-          name="stallOwner"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="select-none">Stall Owner Email</FormLabel>
-              <FormControl>
-                <Select
-                  defaultValue={stall.stallOwnerId?.email}
-                  onValueChange={field.onChange}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select owner email" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      <SelectLabel>Owner Emails</SelectLabel>
-                      {uniqueOwners.map((owner) => (
-                        <SelectItem key={owner.email} value={owner.email}>
-                          {owner.email}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        {/* Rent Status Field */}
         <FormField
           control={form.control}
           name="rentStatus"
           render={({ field }) => (
-            <FormItem className="flex flex-row items-start space-y-0 space-x-3">
+            <FormItem className="flex flex-row items-center space-y-0 space-x-3">
               <FormControl>
                 <Checkbox
                   checked={field.value}
@@ -239,48 +210,96 @@ function StallFormFields({
                 />
               </FormControl>
               <FormLabel className="font-normal select-none">
-                Rent Status
+                Rented out
               </FormLabel>
               <FormMessage />
             </FormItem>
           )}
         />
+        {rented ? (
+          <>
+            <FormField
+              control={form.control}
+              name="stallOwner"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="select-none">Tenant</FormLabel>
+                  <FormControl>
+                    <Select
+                      value={field.value || undefined}
+                      onValueChange={field.onChange}
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Select tenant" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {tenants.approved.length ? (
+                          <SelectGroup>
+                            <SelectLabel>
+                              Approved for stall {stall.stallNumber}
+                            </SelectLabel>
+                            {tenants.approved.map((user) => (
+                              <SelectItem key={user.id} value={user.email}>
+                                {user.name} · {user.email}
+                              </SelectItem>
+                            ))}
+                          </SelectGroup>
+                        ) : null}
+                        <SelectGroup>
+                          <SelectLabel>All users</SelectLabel>
+                          {tenants.others.map((user) => (
+                            <SelectItem key={user.id} value={user.email}>
+                              {user.name} · {user.email}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-        <div className="grid grid-cols-2 items-start gap-3">
-          {/* Start Date Field */}
-          <FormField
-            control={form.control}
-            name="startAt"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="select-none">Start Date</FormLabel>
-                <DateField
-                  value={field.value as Date | string | undefined}
-                  onChange={field.onChange}
-                  calendarClassName="rounded-md border shadow"
-                />
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+            <div className="grid grid-cols-2 items-start gap-3">
+              <FormField
+                control={form.control}
+                name="startAt"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="select-none">Start Date</FormLabel>
+                    <DateField
+                      value={field.value as Date | string | undefined}
+                      onChange={field.onChange}
+                      calendarClassName="rounded-md border shadow"
+                    />
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-          {/* End Date Field */}
-          <FormField
-            control={form.control}
-            name="endAt"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="select-none">End Date</FormLabel>
-                <DateField
-                  value={field.value as Date | string | undefined}
-                  onChange={field.onChange}
-                  calendarClassName="rounded-md border shadow"
-                />
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </div>
+              <FormField
+                control={form.control}
+                name="endAt"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="select-none">End Date</FormLabel>
+                    <DateField
+                      value={field.value as Date | string | undefined}
+                      onChange={field.onChange}
+                      calendarClassName="rounded-md border shadow"
+                    />
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+          </>
+        ) : (
+          <p className="type-meta text-muted-foreground">
+            Vacant. Saving clears the tenant and lease dates.
+          </p>
+        )}
       </fieldset>
     </div>
   )
@@ -313,10 +332,10 @@ export default function UpdateStallForm({
         typeof stall.stallSize === 'number'
           ? stall.stallSize
           : Number(stall.stallSize) || 0,
-      stallOwner: stall.stallOwnerId?.email || '',
+      stallOwner: stall.stallOwnerId?.email ?? '',
       rentStatus: Boolean(stall.rentStatus),
-      startAt: stall.startAt,
-      endAt: stall.endAt,
+      startAt: stall.startAt ?? undefined,
+      endAt: stall.endAt ?? undefined,
       stallTierNumber: {
         tierId: stall.stallTierNumber?.tierId ?? 0,
       },
@@ -362,35 +381,12 @@ export default function UpdateStallForm({
   })
 
   async function handleSubmit(values: z.input<typeof updateStallSchema>) {
-    const payload = {
-      ...values,
-      startAt:
-        values.startAt instanceof Date
-          ? values.startAt
-          : new Date(values.startAt as string),
-      endAt:
-        values.endAt instanceof Date
-          ? values.endAt
-          : new Date(values.endAt as string),
-    }
-
-    await mutation.mutateAsync(payload)
-  }
-
-  const { data, error, isLoading } = useQuery(fetchStallsQueryOptions)
-
-  if (isLoading) {
-    return <div className="justify-center p-4">Loading...</div>
-  }
-
-  if (error || !data) {
-    return <div className="justify-center p-4">Error: {error?.message}</div>
+    await mutation.mutateAsync(updateStallSchema.parse(values))
   }
 
   const formContent = (
     <StallFormFields
       form={form}
-      data={data}
       stall={stall}
       handleTierSelect={handleTierSelect}
       tierData={tierData}

@@ -90,7 +90,9 @@ function StallPeek({ stall }: { stall: Stall }) {
         </dd>
         <dt className="text-muted-foreground">Tenant</dt>
         <dd className="truncate">
-          {stall.stallOwnerId?.name ?? 'Not rent yet'}
+          {stall.rentStatus
+            ? (stall.stallOwnerId?.name ?? 'Leased')
+            : 'Not rented yet'}
         </dd>
         <dt className="text-muted-foreground">Lease end</dt>
         <dd>{stall.endAt ? formatDate(stall.endAt) : '—'}</dd>
@@ -129,8 +131,10 @@ export function StallAvailabilityPage() {
   stalls.forEach((stall) => {
     counts[stateOf(stall)] += 1
   })
+  counts.let += counts.followup
   const matches = (stall: Stall) =>
-    filter === 'all' || stateOf(stall) === filter
+    filter === 'all' ||
+    (filter === 'let' ? Boolean(stall.rentStatus) : stateOf(stall) === filter)
   const listed = stalls
     .filter(matches)
     .sort((a, b) =>
@@ -258,7 +262,7 @@ export function StallAvailabilityPage() {
                             </span>
                             <span className="type-meta text-muted-foreground block truncate">
                               {stall.rentStatus
-                                ? stall.stallOwnerId?.name
+                                ? (stall.stallOwnerId?.name ?? 'Leased')
                                 : [
                                     Number(stall.stallSize)
                                       ? formatSize(stall.stallSize)

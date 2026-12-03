@@ -140,17 +140,45 @@ export const updateStallSchema = z
       .positive({ error: 'Stall size must be positive' }),
     stallOwner: z
       .email({ error: 'This is not a valid email address' })
+      .or(z.literal(''))
       .optional(),
     rentStatus: z.boolean({ error: 'Rent status is required' }),
-    startAt: z.coerce.date(),
-    endAt: z.coerce.date(),
+    startAt: z.coerce.date().optional(),
+    endAt: z.coerce.date().optional(),
     stallTierNumber: z.object({
       tierId: z.number({ error: 'Tier ID must be a number' }),
     }),
   })
-  .refine((data) => data.endAt > data.startAt, {
-    error: 'End date must be after start date',
-    path: ['endAt'],
+  .superRefine((data, ctx) => {
+    if (!data.rentStatus) return
+    if (!data.stallOwner) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Pick the tenant who rents this stall',
+        path: ['stallOwner'],
+      })
+    }
+    if (!data.startAt) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'A rented stall needs a start date',
+        path: ['startAt'],
+      })
+    }
+    if (!data.endAt) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'A rented stall needs an end date',
+        path: ['endAt'],
+      })
+    }
+    if (data.startAt && data.endAt && data.endAt <= data.startAt) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'End date must be after start date',
+        path: ['endAt'],
+      })
+    }
   })
 
 export const emailSchema = z.object({

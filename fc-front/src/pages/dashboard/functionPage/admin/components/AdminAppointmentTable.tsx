@@ -237,7 +237,7 @@ export default function AdminAppointmentTable() {
               ) : null}
             </TableBody>
           </Table>
-          <TablePager pager={pager} noun="appointments" />
+          <TablePager pager={pager} noun="appointment" />
         </>
       ) : null}
     </TablePanel>

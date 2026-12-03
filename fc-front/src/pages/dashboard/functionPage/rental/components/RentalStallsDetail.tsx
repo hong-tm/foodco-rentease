@@ -20,8 +20,8 @@ const rentalFee = (stall: LeasedStall) =>
   Number(stall.stallTierNumber?.tierPrice ?? 0) * Number(stall.stallSize ?? 0)
 
 function LeaseRow({ stall }: { stall: LeasedStall }) {
-  const start = new Date(stall.startAt).getTime()
-  const end = new Date(stall.endAt).getTime()
+  const start = stall.startAt ? new Date(stall.startAt).getTime() : 0
+  const end = stall.endAt ? new Date(stall.endAt).getTime() : 0
   const elapsed =
     end > start
       ? Math.min(1, Math.max(0, (Date.now() - start) / (end - start)))
@@ -69,7 +69,7 @@ function LeaseRow({ stall }: { stall: LeasedStall }) {
           />
         </div>
         <p className="type-meta text-muted-foreground flex justify-between gap-3">
-          <span>{formatDate(stall.startAt)}</span>
+          <span>{stall.startAt ? formatDate(stall.startAt) : null}</span>
           <span
             className={cn(
               tone === 'negative' && 'text-negative-ink font-medium',

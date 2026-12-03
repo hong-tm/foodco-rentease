@@ -35,7 +35,13 @@ const feedback = [
   { happiness: 1, emoji: <AngryIcon size={16} className="stroke-inherit" /> },
 ]
 
-export const FeedbackForm = ({ onClose }: { onClose: () => void }) => {
+export const FeedbackForm = ({
+  onClose,
+  className,
+}: {
+  onClose: () => void
+  className?: string
+}) => {
   const form = useForm<z.infer<typeof createFeedbackSchema>>({
     resolver: zodResolver(createFeedbackSchema),
     defaultValues: {
@@ -69,7 +75,7 @@ export const FeedbackForm = ({ onClose }: { onClose: () => void }) => {
   }
 
   return (
-    <div className="flex w-full flex-col px-12 md:px-0">
+    <div className={twMerge('flex w-full flex-col px-12 md:px-0', className)}>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <div className="grid gap-4">

@@ -270,7 +270,7 @@ export function TenantInformationPage() {
         {rows.length > 0 ? (
           <>
             <RentalsTable rows={pager.rows} />
-            <TablePager pager={pager} noun="leases" />
+            <TablePager pager={pager} noun="lease" />
           </>
         ) : null}
       </TablePanel>

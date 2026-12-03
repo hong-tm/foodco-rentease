@@ -507,7 +507,7 @@ export function PaymentRecordsTable({
                 ) : null}
               </TableBody>
             </Table>
-            <TablePager pager={pager} noun="records" />
+            <TablePager pager={pager} noun="record" />
           </TablePanel>
         </>
       ) : null}

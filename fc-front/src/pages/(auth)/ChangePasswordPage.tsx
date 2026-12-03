@@ -72,7 +72,6 @@ export default function ChangePasswordPage() {
         />
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            {/* Current Password Field */}
             <FormField
               control={form.control}
               name="currentPassword"
@@ -81,7 +80,6 @@ export default function ChangePasswordPage() {
                   <FormLabel>Current Password</FormLabel>
                   <FormControl>
                     <PasswordInput
-                      id="currentPassword"
                       placeholder="******"
                       autoComplete="current-password"
                       {...field}
@@ -91,8 +89,6 @@ export default function ChangePasswordPage() {
                 </FormItem>
               )}
             />
-
-            {/* New Password Field */}
             <FormField
               control={form.control}
               name="password"
@@ -101,7 +97,6 @@ export default function ChangePasswordPage() {
                   <FormLabel>New Password</FormLabel>
                   <FormControl>
                     <PasswordInput
-                      id="password"
                       placeholder="******"
                       autoComplete="new-password"
                       {...field}
@@ -111,8 +106,6 @@ export default function ChangePasswordPage() {
                 </FormItem>
               )}
             />
-
-            {/* Confirm Password Field */}
             <FormField
               control={form.control}
               name="confirmPassword"
@@ -121,7 +114,6 @@ export default function ChangePasswordPage() {
                   <FormLabel>Confirm Password</FormLabel>
                   <FormControl>
                     <PasswordInput
-                      id="confirmPassword"
                       placeholder="******"
                       autoComplete="new-password"
                       {...field}

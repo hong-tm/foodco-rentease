@@ -294,7 +294,13 @@ export default function UserDashboardSidebar({
           ],
         },
       ],
-      navSecondary: [],
+      navSecondary: [
+        {
+          title: 'Send feedback',
+          url: '/dashboard/send-feedback',
+          icon: SendIcon,
+        },
+      ],
     },
     user: {
       user: account,
@@ -325,7 +331,13 @@ export default function UserDashboardSidebar({
           ],
         },
       ],
-      navSecondary: [],
+      navSecondary: [
+        {
+          title: 'Send feedback',
+          url: '/dashboard/send-feedback',
+          icon: SendIcon,
+        },
+      ],
     },
   }
 

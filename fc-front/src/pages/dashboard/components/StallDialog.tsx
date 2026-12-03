@@ -55,7 +55,9 @@ export function StallDialog({
           <div className="min-w-0">
             <dt className="type-meta text-muted-foreground">Tenant</dt>
             <dd className="type-body truncate font-medium">
-              {stall.stallOwnerId?.name ?? 'None'}
+              {stall.rentStatus
+                ? (stall.stallOwnerId?.name ?? 'Leased')
+                : 'None'}
             </dd>
           </div>
           <div className="min-w-0">
