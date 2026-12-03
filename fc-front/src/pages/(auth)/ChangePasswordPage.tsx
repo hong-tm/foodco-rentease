@@ -46,11 +46,11 @@ export default function ChangePasswordPage() {
         },
         onSuccess: async () => {
           form.reset()
-          toast.success('Your password has been reset. You can now sign in.', {
+          toast.success('Password updated.', {
             id: 'change-password',
           })
           setPending(false)
-          navigate({ to: '/' })
+          navigate({ to: '/dashboard' })
         },
         onError: (ctx) => {
           toast.error(ctx.error.message, { id: 'change-password' })

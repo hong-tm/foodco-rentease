@@ -63,7 +63,7 @@ export default function ResetPasswordPage() {
 
   return (
     <div className="flex h-screen w-full items-center justify-center px-4">
-      <BackgroundLines className="-z-15 flex h-full w-full flex-col items-center justify-center px-4">
+      <BackgroundLines className="z-15 flex h-full w-full flex-col items-center justify-center px-4">
         <Card className="z-10 mx-auto max-w-sm">
           <CardHeader>
             <CardTitle className="text-2xl">Reset Password</CardTitle>

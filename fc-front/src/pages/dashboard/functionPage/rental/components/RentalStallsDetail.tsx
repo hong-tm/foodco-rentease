@@ -76,7 +76,8 @@ function LeaseRow({ stall }: { stall: LeasedStall }) {
               tone === 'warning' && 'text-warning-ink font-medium',
             )}
           >
-            {timeLeftLabel(stall.endAt)} · {formatDate(stall.endAt)}
+            {timeLeftLabel(stall.endAt)}
+            {stall.endAt ? ` · ${formatDate(stall.endAt)}` : null}
           </span>
         </p>
       </div>

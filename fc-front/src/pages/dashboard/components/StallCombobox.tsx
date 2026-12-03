@@ -1,5 +1,7 @@
 import { useState } from 'react'
+import { fetchStallsQueryOptions } from '@/api/stallApi'
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden'
+import { useQuery } from '@tanstack/react-query'
 import { CheckIcon, ChevronsUpDownIcon } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
@@ -28,10 +30,13 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 
-const stalls = Array.from({ length: 20 }, (_, i) => ({
-  value: `${i + 1}`,
-  label: `Stall ${i + 1}`,
-}))
+function useStallOptions() {
+  const { data } = useQuery(fetchStallsQueryOptions)
+  return (data?.stall ?? []).map((stall) => ({
+    value: `${stall.stallNumber}`,
+    label: `Stall ${stall.stallNumber}`,
+  }))
+}
 
 export function StallCombobox({
   value,
@@ -42,6 +47,7 @@ export function StallCombobox({
 }) {
   const [open, setOpen] = useState(false)
   const isMobile = useIsMobile()
+  const stalls = useStallOptions()
 
   if (!isMobile) {
     return (
@@ -106,6 +112,7 @@ function StallList({
   setValue: (value: number | null) => void
   value: number | null
 }) {
+  const stalls = useStallOptions()
   return (
     <Command>
       <CommandInput placeholder="Search stall..." />

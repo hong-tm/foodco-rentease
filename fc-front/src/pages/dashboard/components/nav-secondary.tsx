@@ -8,6 +8,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from '@/components/ui/sidebar'
 
 import type { AppPath } from './nav-data'
@@ -23,6 +24,7 @@ export function NavSecondary({
   }[]
 } & React.ComponentPropsWithoutRef<typeof SidebarGroup>) {
   const { pathname } = useLocation()
+  const { isMobile, setOpenMobile } = useSidebar()
 
   return (
     <SidebarGroup {...props}>
@@ -35,7 +37,10 @@ export function NavSecondary({
                 size="sm"
                 isActive={pathname === item.url}
               >
-                <Link to={item.url}>
+                <Link
+                  to={item.url}
+                  onClick={() => isMobile && setOpenMobile(false)}
+                >
                   <item.icon />
                   <span>{item.title}</span>
                 </Link>

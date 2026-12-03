@@ -9,7 +9,7 @@ export function EmailVerifiedPage() {
 
   return (
     <div>
-      <AuroraBackground className="-z-15">
+      <AuroraBackground className="z-15">
         <div className="z-10 flex h-screen w-full flex-col items-center justify-center gap-4 text-center">
           <h1 className="scroll-m-20 text-4xl font-extrabold tracking-tight lg:text-6xl">
             Email Verified !
