@@ -1,5 +1,20 @@
 import { createMiddleware } from 'hono/factory'
 
+import type { AuthType } from './auth.js'
+
+export type SessionUser = NonNullable<AuthType['Variables']['user']>
+
+export function requireSession() {
+  return createMiddleware<{
+    Variables: { user: SessionUser }
+  }>(async (c, next) => {
+    if (!c.get('user')) {
+      return c.json({ message: 'Sign in first.' }, 401)
+    }
+    await next()
+  })
+}
+
 export function adminVerify() {
   return createMiddleware(async (c, next) => {
     const user = c.get('user')

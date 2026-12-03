@@ -243,15 +243,19 @@ export type RawPaymentRecord = {
 }
 
 export const paymentIntentSchema = z.object({
-  amount: z.number(),
-  stallId: z.number(),
-  userId: z.string(),
+  stallId: z.number().int().positive(),
+  billId: z.string().min(1).optional(),
 })
 
 export type PaymentIntentRequest = z.infer<typeof paymentIntentSchema>
 
+export const confirmPaymentSchema = z.object({
+  paymentIntentId: z.string().min(1),
+})
+
 export type PaymentIntentResponse = {
   clientSecret: string
+  amount: number
 }
 
 export type PaymentNotification = {
@@ -272,16 +276,6 @@ export const createPaymentRecordSchema = z.object({
   paymentStatus: z.boolean(),
   paymentDate: z.string(),
 })
-
-export const updatePaymentStatusSchema = z.object({
-  paymentId: z.string(),
-  newPaymentId: z.string(),
-  paymentStatus: z.boolean(),
-})
-
-export type UpdatePaymentStatusRequest = z.infer<
-  typeof updatePaymentStatusSchema
->
 
 export type CreatePaymentRecordRequest = z.infer<
   typeof createPaymentRecordSchema

@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
 import {
-  createPaymentRecord,
+  confirmPayment,
   paymentsQueryKey,
   stripePromise,
-  updatePaymentStatus,
 } from '@/api/paymentApi'
 import {
   Elements,
@@ -39,21 +38,10 @@ import {
 
 type CheckoutFormProps = {
   amount: number
-  stallId: number
-  userId: string
-  paymentType: string
-  originalPaymentId?: string
   onClose: () => void
 }
 
-const CheckoutForm = ({
-  amount,
-  stallId,
-  userId,
-  paymentType,
-  originalPaymentId,
-  onClose,
-}: CheckoutFormProps) => {
+const CheckoutForm = ({ amount, onClose }: CheckoutFormProps) => {
   const stripe = useStripe()
   const elements = useElements()
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -64,52 +52,21 @@ const CheckoutForm = ({
   const queryClient = useQueryClient()
 
   const paymentMutation = useMutation({
-    mutationFn: async (paymentData: { paymentId: string }) => {
-      if (originalPaymentId) {
-        // For utility payments, update existing record
-        await updatePaymentStatus({
-          paymentId: originalPaymentId,
-          newPaymentId: paymentData.paymentId,
-          paymentStatus: true,
-        })
-      } else {
-        // For rental payments, create new record
-        const createResult = await createPaymentRecord({
-          paymentId: paymentData.paymentId,
-          stallId: stallId,
-          userId: userId,
-          paymentAmount: amount.toString(),
-          paymentType: paymentType,
-          paymentStatus: true,
-          paymentDate: new Date().toISOString(),
-        })
-        console.log('Create payment result:', createResult)
-        return createResult
+    mutationFn: confirmPayment,
+    onSuccess: (confirmed, paymentIntentId) => {
+      queryClient.invalidateQueries({ queryKey: paymentsQueryKey.all })
+      if (confirmed.isBill) {
+        toast.success('Bill paid.')
+        onClose()
+        return
       }
-    },
-    onSuccess: (data) => {
-      console.log('Payment mutation success:', data)
-      if (!originalPaymentId) {
-        // For rental payments, navigate to success page
-        navigate({
-          to: '/dashboard/payment-success',
-          search: { payment_id: data?.paymentId || '', stall_id: stallId },
-        })
-      } else {
-        // For utility payments, just show toast and close modal
-        toast.success('Payment successful and record saved!')
-        if (typeof onClose === 'function') {
-          onClose()
-        }
-      }
-      queryClient.invalidateQueries({ queryKey: paymentsQueryKey.record() })
+      navigate({
+        to: '/dashboard/payment-success',
+        search: { payment_intent: paymentIntentId },
+      })
     },
     onError: (error: Error) => {
-      console.error('Payment mutation error:', error)
-      toast.error(
-        error.message ||
-          'Failed to save payment record. Please contact support.',
-      )
+      toast.error(error.message || 'Could not record the payment.')
     },
   })
 
@@ -146,9 +103,7 @@ const CheckoutForm = ({
         setPaymentStatus('success')
 
         try {
-          await paymentMutation.mutateAsync({
-            paymentId: result.paymentIntent.id,
-          })
+          await paymentMutation.mutateAsync(result.paymentIntent.id)
         } catch (mutationError) {
           console.error('Payment mutation error:', mutationError)
           setErrorMessage('Failed to save payment record')
@@ -213,9 +168,6 @@ type PaymentModalProps = {
   clientSecret: string
   amount: number
   stallId: number
-  userId: string
-  paymentType: string
-  originalPaymentId?: string
 }
 
 export default function PaymentModal({
@@ -224,9 +176,6 @@ export default function PaymentModal({
   clientSecret,
   amount,
   stallId,
-  userId,
-  paymentType,
-  originalPaymentId,
 }: PaymentModalProps) {
   const [ready, setReady] = useState(false)
 
@@ -273,14 +222,7 @@ export default function PaymentModal({
           </DrawerHeader>
           <div className="mx-6 mb-2 flex flex-col gap-4">
             <Elements stripe={stripePromise} options={options}>
-              <CheckoutForm
-                amount={amount}
-                stallId={stallId}
-                userId={userId}
-                paymentType={paymentType}
-                originalPaymentId={originalPaymentId}
-                onClose={onClose}
-              />
+              <CheckoutForm amount={amount} onClose={onClose} />
             </Elements>
           </div>
           <DrawerFooter className="pt-0">
@@ -301,14 +243,7 @@ export default function PaymentModal({
           <DialogDescription>Payment for Stall #{stallId}</DialogDescription>
         </DialogHeader>
         <Elements stripe={stripePromise} options={options}>
-          <CheckoutForm
-            amount={amount}
-            stallId={stallId}
-            userId={userId}
-            paymentType={paymentType}
-            originalPaymentId={originalPaymentId}
-            onClose={onClose}
-          />
+          <CheckoutForm amount={amount} onClose={onClose} />
         </Elements>
       </DialogContent>
     </Dialog>

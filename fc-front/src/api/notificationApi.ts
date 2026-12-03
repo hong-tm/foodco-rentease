@@ -41,7 +41,7 @@ export async function updateAppointmentStatus(
   })
   if (!res.ok) {
     const data = await res.json()
-    throw new Error(data.message)
+    throw new Error('message' in data ? data.message : data.error)
   }
 
   const data = await res.json()
@@ -53,7 +53,7 @@ export async function fetchNotifications() {
 
   if (!res.ok) {
     const data = await res.json()
-    throw new Error(data.message)
+    throw new Error('message' in data ? data.message : data.error)
   }
 
   const data = await res.json()

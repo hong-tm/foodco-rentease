@@ -3,7 +3,6 @@ import type {
   PaymentIntentRequest,
   PaymentIntentResponse,
   PaymentRecord,
-  // UpdatePaymentStatusRequest,
 } from '@server/lib/sharedType'
 import { loadStripe } from '@stripe/stripe-js'
 import { queryOptions } from '@tanstack/react-query'
@@ -40,21 +39,8 @@ export async function getAllPaymentRecords(): Promise<PaymentRecord[]> {
 }
 
 export async function createPaymentIntent(
-  amount: number,
-  stallId: number,
-  userId: string,
+  payload: PaymentIntentRequest,
 ): Promise<PaymentIntentResponse> {
-  const session = await authClient.getSession()
-  const token = session?.data?.session?.token
-
-  if (!token) throw new Error('No token found')
-
-  const payload: PaymentIntentRequest = {
-    amount: Number(amount),
-    stallId: Number(stallId),
-    userId: userId,
-  }
-
   const res = await api.payments['create-payment-intent'].$post({
     json: payload,
   })
@@ -64,65 +50,29 @@ export async function createPaymentIntent(
     throw new Error(data.message)
   }
 
-  const data = (await res.json()) as PaymentIntentResponse
-  return data
+  return res.json()
 }
 
-export async function createPaymentRecord(
-  data: CreatePaymentRecordRequest,
-): Promise<PaymentRecord> {
-  const session = await authClient.getSession()
-  const token = session?.data?.session?.token
-
-  if (!token) throw new Error('No token found')
-
-  const res = await api.payments['create-record'].$post({
-    json: data,
-  })
+export async function confirmPayment(paymentIntentId: string) {
+  const res = await api.payments.confirm.$post({ json: { paymentIntentId } })
 
   if (!res.ok) {
     const data = await res.json()
     throw new Error(data.message)
   }
 
-  const responseData = await res.json()
-
-  return {
-    ...responseData,
-    paymentDate: new Date(responseData.paymentDate),
-  }
+  return res.json()
 }
 
-export const updatePaymentStatus = async ({
-  paymentId,
-  newPaymentId,
-  paymentStatus,
-}: {
-  paymentId: string
-  newPaymentId: string
-  paymentStatus: boolean
-}) => {
-  const session = await authClient.getSession()
-  const token = session?.data?.session?.token
+export type ConfirmedPayment = Awaited<ReturnType<typeof confirmPayment>>
 
-  if (!token) throw new Error('No token found')
-
-  const res = await api.payments['update-payment-status'].$post({
-    json: {
-      paymentId,
-      newPaymentId,
-      paymentStatus,
-    },
+export const confirmPaymentQueryOptions = (paymentIntentId: string) =>
+  queryOptions({
+    queryKey: [...paymentsQueryKey.all, 'confirm', paymentIntentId],
+    queryFn: () => confirmPayment(paymentIntentId),
+    enabled: Boolean(paymentIntentId),
+    retry: false,
   })
-
-  if (!res.ok) {
-    const data = await res.json()
-    throw new Error(data.message)
-  }
-
-  const data = await res.json()
-  return data
-}
 
 export async function createUtilityPaymentRecord(
   data: CreatePaymentRecordRequest,
@@ -138,7 +88,7 @@ export async function createUtilityPaymentRecord(
 
   if (!res.ok) {
     const data = await res.json()
-    throw new Error(data.message)
+    throw new Error('message' in data ? data.message : data.error)
   }
 
   const responseData = await res.json()

@@ -18,7 +18,6 @@ export function formatSignedPercent(value: number) {
   return `${value < 0 ? '−' : '+'}${Math.abs(value).toFixed(1)}%`
 }
 
-/** "1 response", "3 responses" */
 export function countLabel(
   n: number,
   singular: string,

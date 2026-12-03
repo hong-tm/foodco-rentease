@@ -33,12 +33,6 @@ import {
 } from '@/components/ui/panel'
 import PaymentModal from '@/components/PaymentModal'
 
-type PaymentIntentParams = {
-  amount: number
-  stallId: number
-  userId: string
-}
-
 export default function UserAppointmentTable() {
   const { data: session } = useSession()
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false)
@@ -59,22 +53,22 @@ export default function UserAppointmentTable() {
     enabled: Boolean(session?.user?.id),
   })
 
+  const [amountDue, setAmountDue] = useState(0)
   const paymentMutation = useMutation<
     PaymentIntentResponse,
     Error,
-    PaymentIntentParams
+    { stallId: number }
   >({
-    mutationFn: ({ amount, stallId, userId }) =>
-      createPaymentIntent(amount, stallId, userId),
+    mutationFn: createPaymentIntent,
     onSuccess: (data) => {
       setClientSecret(data.clientSecret)
+      setAmountDue(data.amount)
       setIsPaymentModalOpen(true)
       queryClient.invalidateQueries({ queryKey: paymentsQueryKey.record() })
     },
     onError: (error: Error) => {
-      console.error('Error creating payment:', error)
       toast.error('Payment could not start', {
-        description: 'Nothing was charged. Try again in a moment.',
+        description: `${error.message} Nothing was charged.`,
       })
     },
   })
@@ -111,17 +105,8 @@ export default function UserAppointmentTable() {
       return
     }
 
-    const amount = calculateAmount(notification)
-    setSelectedNotification({
-      ...notification,
-      userId: session.user.id,
-    })
-
-    paymentMutation.mutate({
-      amount,
-      stallId: notification.stallNumber,
-      userId: session.user.id,
-    })
+    setSelectedNotification(notification)
+    paymentMutation.mutate({ stallId: notification.stallNumber })
   }
 
   const getPaymentStatus = (stallId: number) => {
@@ -298,10 +283,8 @@ export default function UserAppointmentTable() {
             setClientSecret('')
           }}
           clientSecret={clientSecret}
-          amount={calculateAmount(selectedNotification)}
+          amount={amountDue}
           stallId={selectedNotification.stallNumber || 0}
-          userId={selectedNotification.userId?.toString() || ''}
-          paymentType="rental"
         />
       )}
     </div>

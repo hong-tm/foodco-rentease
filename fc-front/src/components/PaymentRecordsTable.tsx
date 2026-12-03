@@ -58,6 +58,7 @@ type PaymentRecordsTableProps = {
   records: PaymentRecord[]
   showMonthFilter?: boolean
   isLoading: boolean
+  unbilledRent?: number
 }
 
 const monthKey = (date: string | Date) => format(new Date(date), 'yyyy-MM')
@@ -82,6 +83,7 @@ export function PaymentRecordsTable({
   records,
   showMonthFilter = false,
   isLoading,
+  unbilledRent = 0,
 }: PaymentRecordsTableProps) {
   const { data: session } = useSession()
   const isRental = session?.user?.role === 'rental'
@@ -145,6 +147,11 @@ export function PaymentRecordsTable({
       ),
     ),
   }))
+  const firstRentDue =
+    selectedMonth === 'all' &&
+    (selectedType === 'all' || selectedType === 'rental')
+      ? unbilledRent
+      : 0
   const scopeLabel =
     selectedMonth === 'all'
       ? 'all months'
@@ -281,9 +288,11 @@ export function PaymentRecordsTable({
               },
               {
                 label: 'Outstanding',
-                value: formatRM(sumOf(pending)),
-                note: `${pending.length} unpaid, ${scopeLabel}`,
-                tone: pending.length ? 'warning' : undefined,
+                value: formatRM(sumOf(pending) + firstRentDue),
+                note: firstRentDue
+                  ? `${pending.length} unpaid + first rent ${formatRM(firstRentDue)}, paid on Utilities`
+                  : `${pending.length} unpaid, ${scopeLabel}`,
+                tone: pending.length || firstRentDue ? 'warning' : undefined,
                 selected: selectedStatus === 'unpaid',
                 onSelect: pending.length
                   ? () => {

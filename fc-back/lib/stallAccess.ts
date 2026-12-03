@@ -1,9 +1,6 @@
-import { createMiddleware } from 'hono/factory'
-
 import type { Stall } from '../db/userModel.js'
-import { auth, type AuthType } from './auth.js'
-
-type SessionUser = NonNullable<AuthType['Variables']['user']>
+import { auth } from './auth.js'
+import type { SessionUser } from './verifyuser.js'
 
 export async function canReadStallOwners(user: SessionUser) {
   const { success } = await auth.api.userHasPermission({
@@ -14,17 +11,6 @@ export async function canReadStallOwners(user: SessionUser) {
     },
   })
   return success
-}
-
-export function requireSession() {
-  return createMiddleware<{
-    Variables: { user: SessionUser }
-  }>(async (c, next) => {
-    if (!c.get('user')) {
-      return c.json({ message: 'Sign in to view stalls.' }, 401)
-    }
-    await next()
-  })
 }
 
 export async function stallsVisibleTo(user: SessionUser, stalls: Stall[]) {

@@ -9,13 +9,9 @@ import {
 } from '../db/userModel.js'
 import type { AuthType } from '../lib/auth.js'
 import { updateStallSchema } from '../lib/sharedType.js'
-import {
-  canReadStallOwners,
-  requireSession,
-  stallsVisibleTo,
-} from '../lib/stallAccess.js'
+import { canReadStallOwners, stallsVisibleTo } from '../lib/stallAccess.js'
 import { tryCatch } from '../lib/try-catch.js'
-import { adminVerify } from '../lib/verifyuser.js'
+import { adminVerify, requireSession } from '../lib/verifyuser.js'
 
 export const stallsRoute = new Hono<AuthType>()
   .get('/', requireSession(), async (c) => {
