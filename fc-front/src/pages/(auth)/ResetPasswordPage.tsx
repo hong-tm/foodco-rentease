@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { resetPasswordFormSchema } from '@server/lib/sharedType'
-import { useNavigate } from '@tanstack/react-router'
+import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Loader2Icon } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -39,10 +39,12 @@ export default function ResetPasswordPage() {
 
   const [pending, setPending] = useState(false)
   const navigate = useNavigate()
+  const { token } = useSearch({ from: '/reset-password' })
 
   async function onSubmit(values: z.infer<typeof resetPasswordFormSchema>) {
     await authClient.resetPassword({
       newPassword: values.password,
+      token,
       fetchOptions: {
         onRequest: () => {
           setPending(true)
@@ -63,7 +65,7 @@ export default function ResetPasswordPage() {
 
   return (
     <div className="flex h-screen w-full items-center justify-center px-4">
-      <BackgroundLines className="-z-15 flex h-full w-full flex-col items-center justify-center px-4">
+      <BackgroundLines className="z-15 flex h-full w-full flex-col items-center justify-center px-4">
         <Card className="z-10 mx-auto max-w-sm">
           <CardHeader>
             <CardTitle className="text-2xl">Reset Password</CardTitle>

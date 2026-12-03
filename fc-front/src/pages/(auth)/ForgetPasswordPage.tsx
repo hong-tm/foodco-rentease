@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { Turnstile, type TurnstileInstance } from '@marsidev/react-turnstile'
 import { forgotPasswordFormSchema } from '@server/lib/sharedType'
 import { Loader2Icon } from 'lucide-react'
 import { useForm } from 'react-hook-form'
@@ -36,6 +37,8 @@ export default function ForgetPasswordPage() {
   })
 
   const [pending, setPending] = useState(false)
+  const [captchaToken, setCaptchaToken] = useState('')
+  const turnstile = useRef<TurnstileInstance>(null)
 
   async function onSubmit(values: z.infer<typeof forgotPasswordFormSchema>) {
     const { email } = values
@@ -46,6 +49,10 @@ export default function ForgetPasswordPage() {
       fetchOptions: {
         onRequest: () => {
           setPending(true)
+        },
+        onResponse: () => {
+          setCaptchaToken('')
+          turnstile.current?.reset()
         },
         onSuccess: async () => {
           form.reset()
@@ -58,13 +65,16 @@ export default function ForgetPasswordPage() {
           toast.error(ctx.error.message)
           setPending(false)
         },
+        headers: {
+          'x-captcha-response': captchaToken,
+        },
       },
     })
   }
 
   return (
     <div className="flex h-screen w-full items-center justify-center px-4">
-      <BackgroundLines className="-z-15 flex h-full w-full flex-col items-center justify-center px-4">
+      <BackgroundLines className="z-15 flex h-full w-full flex-col items-center justify-center px-4">
         <Card className="z-10 mx-auto max-w-sm">
           <CardHeader>
             <CardTitle className="text-2xl">Forgot Password</CardTitle>
@@ -99,7 +109,25 @@ export default function ForgetPasswordPage() {
                       </FormItem>
                     )}
                   />
-                  <Button type="submit" className="w-full" disabled={pending}>
+                  <Turnstile
+                    ref={turnstile}
+                    className="cf-turnstile"
+                    siteKey="0x4AAAAAAA17oVW-tvHSVIXI"
+                    options={{
+                      theme: 'auto',
+                    }}
+                    onSuccess={setCaptchaToken}
+                    onExpire={() => setCaptchaToken('')}
+                    onError={() => {
+                      setCaptchaToken('')
+                      toast.warning('Turnstile error')
+                    }}
+                  />
+                  <Button
+                    type="submit"
+                    className="w-full"
+                    disabled={pending || !captchaToken}
+                  >
                     {pending ? (
                       <>
                         Send Reset Link

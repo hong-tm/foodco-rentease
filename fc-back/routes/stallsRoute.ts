@@ -32,6 +32,17 @@ export const stallsRoute = new Hono<AuthType>()
 
     return c.json({ stall: stalls }, 200)
   })
+  .get('/numbers', async (c) => {
+    const stalls = await StallTable.findAll({
+      attributes: ['stallNumber'],
+      order: ['stallNumber'],
+    })
+
+    return c.json(
+      { stallNumbers: stalls.map((stall) => stall.stallNumber) },
+      200,
+    )
+  })
   .get('/tierPrices', async (c) => {
     const tierPrice = await StallTierTable.findAll()
 
