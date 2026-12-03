@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Turnstile } from '@marsidev/react-turnstile'
+import { Turnstile, type TurnstileInstance } from '@marsidev/react-turnstile'
 import { forgotPasswordFormSchema } from '@server/lib/sharedType'
 import { Loader2Icon } from 'lucide-react'
 import { useForm } from 'react-hook-form'
@@ -38,6 +38,7 @@ export default function ForgetPasswordPage() {
 
   const [pending, setPending] = useState(false)
   const [captchaToken, setCaptchaToken] = useState('')
+  const turnstile = useRef<TurnstileInstance>(null)
 
   async function onSubmit(values: z.infer<typeof forgotPasswordFormSchema>) {
     const { email } = values
@@ -48,6 +49,10 @@ export default function ForgetPasswordPage() {
       fetchOptions: {
         onRequest: () => {
           setPending(true)
+        },
+        onResponse: () => {
+          setCaptchaToken('')
+          turnstile.current?.reset()
         },
         onSuccess: async () => {
           form.reset()
@@ -105,15 +110,24 @@ export default function ForgetPasswordPage() {
                     )}
                   />
                   <Turnstile
+                    ref={turnstile}
                     className="cf-turnstile"
                     siteKey="0x4AAAAAAA17oVW-tvHSVIXI"
                     options={{
                       theme: 'auto',
                     }}
                     onSuccess={setCaptchaToken}
-                    onError={() => toast.warning('Turnstile error')}
+                    onExpire={() => setCaptchaToken('')}
+                    onError={() => {
+                      setCaptchaToken('')
+                      toast.warning('Turnstile error')
+                    }}
                   />
-                  <Button type="submit" className="w-full" disabled={pending}>
+                  <Button
+                    type="submit"
+                    className="w-full"
+                    disabled={pending || !captchaToken}
+                  >
                     {pending ? (
                       <>
                         Send Reset Link
