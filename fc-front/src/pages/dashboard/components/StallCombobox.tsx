@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { fetchStallsQueryOptions } from '@/api/stallApi'
+import { fetchStallNumbersQueryOptions } from '@/api/stallApi'
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden'
 import { useQuery } from '@tanstack/react-query'
 import { CheckIcon, ChevronsUpDownIcon } from 'lucide-react'
@@ -31,10 +31,10 @@ import {
 } from '@/components/ui/popover'
 
 function useStallOptions() {
-  const { data } = useQuery(fetchStallsQueryOptions)
-  return (data?.stall ?? []).map((stall) => ({
-    value: `${stall.stallNumber}`,
-    label: `Stall ${stall.stallNumber}`,
+  const { data } = useQuery(fetchStallNumbersQueryOptions)
+  return (data ?? []).map((stallNumber) => ({
+    value: `${stallNumber}`,
+    label: `Stall ${stallNumber}`,
   }))
 }
 
