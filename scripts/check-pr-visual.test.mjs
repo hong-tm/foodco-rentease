@@ -246,3 +246,34 @@ test('treats an .mdx file alone as docs-only', () => {
   assert.equal(result.ok, true)
   assert.match(result.skipped, /docs/)
 })
+
+test('passes the mermaid rule for a fence indented two spaces under a list item', () => {
+  const result = checkPrVisual(
+    pr({
+      body: '- flow:\n  ```mermaid\n  flowchart TD\n    A --> B\n  ```',
+      files: [f('fc-back/lib/permissions.ts')],
+    })
+  )
+  assert.equal(result.ok, true)
+})
+
+test('fails the mermaid rule for a four-space-indented block', () => {
+  const result = checkPrVisual(
+    pr({
+      body: '    ```mermaid\n    flowchart TD\n      A --> B\n    ```',
+      files: [f('fc-back/lib/permissions.ts')],
+    })
+  )
+  assert.equal(result.ok, false)
+  assert.ok(result.failures.some((m) => /mermaid/.test(m)))
+})
+
+test('passes the mermaid rule for a four-backtick fence', () => {
+  const result = checkPrVisual(
+    pr({
+      body: '````mermaid\nflowchart TD\n  A --> B\n````',
+      files: [f('fc-back/lib/permissions.ts')],
+    })
+  )
+  assert.equal(result.ok, true)
+})

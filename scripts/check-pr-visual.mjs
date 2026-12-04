@@ -38,10 +38,10 @@ function hasMermaid(body) {
   let inBlock = false
   let content = false
   for (const line of lines) {
-    if (!inBlock && /^```mermaid\s*$/.test(line)) {
+    if (!inBlock && /^ {0,3}`{3,}mermaid\s*$/.test(line)) {
       inBlock = true
       content = false
-    } else if (inBlock && /^```/.test(line)) {
+    } else if (inBlock && /^ {0,3}`{3,}\s*$/.test(line)) {
       if (content) return true
       inBlock = false
     } else if (inBlock && /\S/.test(line)) content = true
