@@ -148,3 +148,101 @@ test('excludes generated files', () => {
   const result = checkPrVisual(pr({ files: [f('fc-front/src/routeTree.gen.ts', 400)] }))
   assert.equal(result.ok, true)
 })
+
+test('fails the image rule for an off-site user-attachments lookalike', () => {
+  const result = checkPrVisual(
+    pr({
+      body: '![x](https://example.com/user-attachments/fake.png)',
+      files: [f('fc-front/src/components/PaymentModal.tsx')],
+    })
+  )
+  assert.equal(result.ok, false)
+  assert.ok(result.failures.some((m) => /screenshot|user-attachments/.test(m)))
+})
+
+test('passes the image rule with a github user-attachments markdown image', () => {
+  const result = checkPrVisual(
+    pr({
+      body: '![x](https://github.com/user-attachments/assets/abc)',
+      files: [f('fc-front/src/components/PaymentModal.tsx')],
+    })
+  )
+  assert.equal(result.ok, true)
+})
+
+test('passes the image rule with user-images and private-user-images links', () => {
+  const result = checkPrVisual(
+    pr({
+      body: '![a](https://user-images.githubusercontent.com/foo/bar.png)\n<img src="https://private-user-images.githubusercontent.com/x/y?z">',
+      files: [f('fc-front/src/components/PaymentModal.tsx')],
+    })
+  )
+  assert.equal(result.ok, true)
+})
+
+test('fails the mermaid rule on an empty mermaid block', () => {
+  const result = checkPrVisual(
+    pr({
+      body: '```mermaid\n```',
+      files: [f('fc-back/lib/permissions.ts')],
+    })
+  )
+  assert.equal(result.ok, false)
+  assert.ok(result.failures.some((m) => /mermaid/.test(m)))
+})
+
+test('fails the mermaid rule when the body only mentions a mermaid fence in prose', () => {
+  const result = checkPrVisual(
+    pr({
+      body: 'add a ```mermaid diagram here.\n\n```js\nconsole.log(1)\n```',
+      files: [f('fc-back/lib/permissions.ts')],
+    })
+  )
+  assert.equal(result.ok, false)
+  assert.ok(result.failures.some((m) => /mermaid/.test(m)))
+})
+
+test('fails when the No-visual-reason line is bare', () => {
+  const result = checkPrVisual(
+    pr({
+      body: 'No-visual-reason:',
+      labels: [{ name: 'no-visual' }],
+      files: [f('fc-front/src/components/PaymentModal.tsx')],
+    })
+  )
+  assert.equal(result.ok, false)
+  assert.ok(result.failures.some((m) => /No-visual-reason/.test(m)))
+})
+
+test('fails a workflow-only PR over the line threshold', () => {
+  const result = checkPrVisual(pr({ files: [f('.github/workflows/ci.yml', 301)] }))
+  assert.equal(result.ok, false)
+  assert.ok(result.failures.some((m) => /mermaid/.test(m)))
+})
+
+test('does not treat the renovate-ui login as a bot', () => {
+  const result = checkPrVisual(
+    pr({
+      author: { login: 'renovate-ui' },
+      files: [f('fc-front/src/components/PaymentModal.tsx')],
+    })
+  )
+  assert.equal(result.ok, false)
+})
+
+test('skips renovate[bot]', () => {
+  const result = checkPrVisual(
+    pr({
+      author: { login: 'renovate[bot]' },
+      files: [f('fc-front/src/components/PaymentModal.tsx')],
+    })
+  )
+  assert.equal(result.ok, true)
+  assert.match(result.skipped, /bot/)
+})
+
+test('treats an .mdx file alone as docs-only', () => {
+  const result = checkPrVisual(pr({ files: [f('docs/guide.mdx', 20)] }))
+  assert.equal(result.ok, true)
+  assert.match(result.skipped, /docs/)
+})

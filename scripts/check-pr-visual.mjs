@@ -6,15 +6,14 @@ const SKIP_PATH = /(^|\/)(?:node_modules|dist|build|webpage|coverage)(\/|$)/
 const TEST_PATH = /(?:\.test\.|\.spec\.|\.e2e\.|\/__tests__\/|\/tests?\/)/
 const GENERATED_PATH = /(?:\.gen\.|(^|\/)generated(\/|$))/
 const LOCKFILE = /(?:package-lock\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb|poetry\.lock)$/
-const DOC_PATH = /(?:\.md$|(^|\/)(?:docs?|\.github)(\/|$))/
-const BOT_AUTHOR = /(?:dependabot|\[bot\]$|renovate)/i
+const DOC_PATH = /(?:\.mdx?$|(^|\/)docs?(\/|$))/
+const BOT_AUTHOR = /\[bot\]$/i
 const VISUAL_EXT = /\.(?:tsx|jsx|css|scss|sass|svg|png|jpe?g|webp|gif)$/i
 const STRUCTURAL_SEGMENT = /(?:^|\/)(?:routes?|db|database|migrations?|schemas?|middleware|policies)(?=[\/.]|$)/
 const STRUCTURAL_NAME = /(?:permission|auth|guard|state|machine|polic(?:y|ies)|rbac|role|schema|migration|acl|middleware)/i
-const ASSET_URL = /(?:user-attachments|user-images\.githubusercontent\.com)/
+const ASSET_URL = /^https?:\/\/(?:github\.com\/user-attachments\/|(?:user-images|private-user-images|user-attachments)\.githubusercontent\.com\/)/
 const BODY_URL = /https?:\/\/[^\s<>"')]+/g
-const MERMAID = /```mermaid/
-const ESCAPE_REASON = /^No-visual-reason:/m
+const ESCAPE_REASON = /^No-visual-reason:[ \t]*\S/m
 const MAX_LISTED = 3
 const LINE_THRESHOLD = 300
 
@@ -32,6 +31,22 @@ function isStructural(p) {
 
 function assetUrls(body) {
   return (body.match(BODY_URL) || []).filter((u) => ASSET_URL.test(u))
+}
+
+function hasMermaid(body) {
+  const lines = body.split(/\r?\n/)
+  let inBlock = false
+  let content = false
+  for (const line of lines) {
+    if (!inBlock && /^```mermaid\s*$/.test(line)) {
+      inBlock = true
+      content = false
+    } else if (inBlock && /^```/.test(line)) {
+      if (content) return true
+      inBlock = false
+    } else if (inBlock && /\S/.test(line)) content = true
+  }
+  return false
 }
 
 export function checkPrVisual(pr) {
@@ -67,7 +82,7 @@ export function checkPrVisual(pr) {
     failures.push(
       `frontend files changed (${list(visualFiles)}) but the body has no screenshot or recording: paste one into the PR body so it lands on github.com/user-attachments; badge imgs and off-site image hosts do not count`
     )
-  if (needMermaid && !MERMAID.test(body))
+  if (needMermaid && !hasMermaid(body))
     failures.push(
       `structural change (${list(structuralFiles)}) or ${lines} changed lines (> ${LINE_THRESHOLD}) but the body has no \`\`\`mermaid diagram of the flow, permission, state or architecture change`
     )

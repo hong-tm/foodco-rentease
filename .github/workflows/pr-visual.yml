@@ -2,7 +2,7 @@ name: PR visual check
 
 on:
   pull_request:
-    types: [opened, edited, synchronize, labeled]
+    types: [opened, edited, synchronize, labeled, unlabeled]
 
 permissions:
   contents: read
