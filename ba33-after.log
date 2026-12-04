@@ -1,0 +1,36 @@
+seed extra: stall 1 lease ends in 180 days; stall 2 leased to rental, ended 10 days ago (needs follow-up)
+seed extra: approved appointment for user@verify.test on stall 1 in Notifications
+after stall filter text 1440 ["stalls are free: 3, 4, 5, 6, 7 and 8. 1 lease needs follow-up.","Free\n6","Needs follow-up\n1","On lease\n2","All stalls\n8","Free\n4","Free\n5","Free\n6","Free\n7","Free\n8","Free\n\n6"]
+after shot admin-stall-board-1440
+after feedback summary 1440 ["1 response across 1 stall. Average rating 4.0 of 4, with 0 unhappy or angry.","1 response"]
+after shot admin-feedback-plural-1440
+after tenant pager 1440 ["1 lease","2 leases"]
+after shot admin-tenant-info-plural-1440
+after tenant options 1440 "Approved for stall 1\nVerify User · user@verify.test\nAll users\nVerify Admin · admin@verify.test\nVerify Rental · rental@verify.test"
+after shot admin-tenant-picker-1440
+after user nav has Send feedback 1440 1
+after shot user-nav-1440
+after shot user-send-feedback-1440
+after 404 buttons 1440 ["","Previous Page","Dashboard"]
+after shot user-404-1440
+after stall filter text 390 ["stalls are free: 3, 4, 5, 6, 7 and 8. 1 lease needs follow-up.","Free\n6","Needs follow-up\n1","On lease\n2","All stalls\n8","Free\n\n6"]
+after shot admin-stall-board-390
+after feedback summary 390 ["1 response across 1 stall. Average rating 4.0 of 4, with 0 unhappy or angry.","1 response"]
+after shot admin-feedback-plural-390
+after tenant pager 390 ["1 lease","2 leases"]
+after shot admin-tenant-info-plural-390
+after tenant options 390 "Approved for stall 1\nVerify User · user@verify.test\nAll users\nVerify Admin · admin@verify.test\nVerify Rental · rental@verify.test"
+after shot admin-tenant-picker-390
+after user nav has Send feedback 390 1
+after shot user-nav-390
+after shot user-send-feedback-390
+after 404 buttons 390 ["","Previous Page","Dashboard"]
+after shot user-404-390
+after stall1 row before unlet: t|62529b9a-a1de-4ed0-bedb-016a6da081ed|2026-12-04 22:00:16.177+08|2027-06-02 22:00:20.751219+08
+after shot admin-unlet-form-1440
+after unlet request POST /api/stalls/1 200
+after stall1 row after unlet: f|||
+after shot admin-after-unlet-board-1440
+after shot admin-after-unlet-reopen-1440
+after shot admin-after-unlet-board-390
+after shot admin-after-unlet-reopen-390

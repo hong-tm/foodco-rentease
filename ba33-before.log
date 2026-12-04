@@ -1,0 +1,36 @@
+seed extra: stall 1 lease ends in 180 days; stall 2 leased to rental, ended 10 days ago (needs follow-up)
+seed extra: approved appointment for user@verify.test on stall 1 in Notifications
+before stall filter text 1440 ["stalls are free: 3, 4, 5, 6, 7 and 8. 1 lease needs follow-up.","Free\n6","Needs follow-up\n1","On lease\n1","All stalls\n8","Free\n4","Free\n5","Free\n6","Free\n7","Free\n8","Free\n\n6"]
+before shot admin-stall-board-1440
+before feedback summary 1440 ["1 responses across 1 stalls. Average rating 4.0 of 4, with 0 unhappy or angry.","1 responses"]
+before shot admin-feedback-plural-1440
+before tenant pager 1440 ["1 lease","2 leases"]
+before shot admin-tenant-info-plural-1440
+before tenant options 1440 "Owner Emails\nrental@verify.test\nadmin@verify.test"
+before shot admin-tenant-picker-1440
+before user nav has Send feedback 1440 0
+before shot user-nav-1440
+before shot user-send-feedback-1440
+before 404 buttons 1440 ["","Previous Page","Login Page"]
+before shot user-404-1440
+before stall filter text 390 ["stalls are free: 3, 4, 5, 6, 7 and 8. 1 lease needs follow-up.","Free\n6","Needs follow-up\n1","On lease\n1","All stalls\n8","Free\n\n6"]
+before shot admin-stall-board-390
+before feedback summary 390 ["1 responses across 1 stalls. Average rating 4.0 of 4, with 0 unhappy or angry.","1 responses"]
+before shot admin-feedback-plural-390
+before tenant pager 390 ["1 lease","2 leases"]
+before shot admin-tenant-info-plural-390
+before tenant options 390 "Owner Emails\nrental@verify.test\nadmin@verify.test"
+before shot admin-tenant-picker-390
+before user nav has Send feedback 390 0
+before shot user-nav-390
+before shot user-send-feedback-390
+before 404 buttons 390 ["","Previous Page","Login Page"]
+before shot user-404-390
+before stall1 row before unlet: t|14e61ade-2a42-4797-9085-bb7f5609a1dc|2026-12-04 21:58:46.282+08|2027-06-02 21:58:50.349637+08
+before shot admin-unlet-form-1440
+before unlet request POST /api/stalls/1 200
+before stall1 row after unlet: f|14e61ade-2a42-4797-9085-bb7f5609a1dc|2026-12-04 21:58:46.282+08|2027-06-02 21:58:50.349637+08
+before shot admin-after-unlet-board-1440
+before shot admin-after-unlet-reopen-1440
+before shot admin-after-unlet-board-390
+before shot admin-after-unlet-reopen-390
