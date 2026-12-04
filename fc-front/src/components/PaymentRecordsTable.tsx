@@ -243,14 +243,26 @@ export function PaymentRecordsTable({
               <EmptyMedia variant="icon">
                 <ReceiptIcon />
               </EmptyMedia>
-              <EmptyTitle>No payments yet</EmptyTitle>
+              <EmptyTitle>
+                {unbilledRent > 0
+                  ? `First rent due: ${formatRM(unbilledRent)}`
+                  : 'No payments yet'}
+              </EmptyTitle>
               <EmptyDescription>
-                {session?.user?.role !== 'admin'
-                  ? 'Your first rental payment shows here once you pay for an approved stall.'
-                  : 'Payments show here as soon as a tenant pays.'}
+                {unbilledRent > 0
+                  ? 'Your lease has started. Pay the first rent on Utilities and the receipt shows here.'
+                  : session?.user?.role !== 'admin'
+                    ? 'Your first rental payment shows here once you pay for an approved stall.'
+                    : 'Payments show here as soon as a tenant pays.'}
               </EmptyDescription>
             </EmptyHeader>
-            {session?.user?.role !== 'admin' ? (
+            {unbilledRent > 0 ? (
+              <EmptyContent>
+                <Button asChild className="max-md:h-11">
+                  <Link to="/dashboard/stall-utilities">Pay first rent</Link>
+                </Button>
+              </EmptyContent>
+            ) : session?.user?.role !== 'admin' ? (
               <EmptyContent>
                 <Button asChild className="max-md:h-11">
                   <Link to="/dashboard/user-appointment">
