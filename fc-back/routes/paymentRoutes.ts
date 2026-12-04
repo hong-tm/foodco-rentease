@@ -125,6 +125,14 @@ async function settle(intent: Stripe.PaymentIntent, viewer: SessionUser) {
       return PaymentTable.findByPk(intent.id, { transaction })
     }
 
+    const refunds = await stripe.refunds.list({
+      payment_intent: intent.id,
+      limit: 1,
+    })
+    if (refunds.data.length > 0) {
+      throw new PaymentRefused('This payment was refunded.', 409)
+    }
+
     const stall = await StallTable.findByPk(stallId, {
       transaction,
       lock: true,
