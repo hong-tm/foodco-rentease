@@ -112,43 +112,65 @@ async function chargeFor(
 async function settle(intent: Stripe.PaymentIntent, viewer: SessionUser) {
   const { billId, paymentType } = intent.metadata
   const stallId = Number(intent.metadata.stallId)
-  const existing = await PaymentTable.findByPk(intent.id)
-  if (existing) return existing
 
-  if (billId) {
-    await PaymentTable.update(
-      { paymentStatus: true, paymentId: intent.id },
-      { where: { paymentId: billId, userId: viewer.id } },
+  return PaymentTable.sequelize.transaction(async (transaction) => {
+    const existing = await PaymentTable.findByPk(intent.id, { transaction })
+    if (existing) return existing
+
+    if (billId) {
+      await PaymentTable.update(
+        { paymentStatus: true, paymentId: intent.id },
+        { where: { paymentId: billId, userId: viewer.id }, transaction },
+      )
+      return PaymentTable.findByPk(intent.id, { transaction })
+    }
+
+    const stall = await StallTable.findByPk(stallId, {
+      transaction,
+      lock: true,
+    })
+    if (!stall) throw new PaymentRefused('This stall no longer exists.', 404)
+    if (stall.rentStatus && stall.stallOwner !== viewer.id) {
+      await stripe.refunds.create(
+        { payment_intent: intent.id },
+        { idempotencyKey: `refund-${intent.id}` },
+      )
+      throw new PaymentRefused(
+        'Someone else took this stall first. Your payment was refunded.',
+        409,
+      )
+    }
+
+    const payment = await PaymentTable.create(
+      {
+        paymentId: intent.id,
+        stallId,
+        userId: viewer.id,
+        paymentAmount: (intent.amount / 100).toFixed(2),
+        paymentType,
+        paymentStatus: true,
+        paymentDate: new Date(intent.created * 1000),
+      },
+      { transaction },
     )
-    return PaymentTable.findByPk(intent.id)
-  }
 
-  const payment = await PaymentTable.create({
-    paymentId: intent.id,
-    stallId,
-    userId: viewer.id,
-    paymentAmount: (intent.amount / 100).toFixed(2),
-    paymentType,
-    paymentStatus: true,
-    paymentDate: new Date(intent.created * 1000),
+    const keepsLease =
+      stall.stallOwner === viewer.id && stall.startAt && stall.endAt
+    const today = new Date()
+    const endAt = new Date(today)
+    endAt.setFullYear(today.getFullYear() + 1)
+    await stall.update(
+      keepsLease
+        ? { stallOwner: viewer.id, rentStatus: true }
+        : { stallOwner: viewer.id, rentStatus: true, startAt: today, endAt },
+      { transaction },
+    )
+    await UserTable.update(
+      { role: 'rental' },
+      { where: { id: viewer.id, role: 'user' }, transaction },
+    )
+    return payment
   })
-
-  const stall = await StallTable.findByPk(stallId)
-  const keepsLease =
-    stall?.stallOwner === viewer.id && stall.startAt && stall.endAt
-  const today = new Date()
-  const endAt = new Date(today)
-  endAt.setFullYear(today.getFullYear() + 1)
-  await StallTable.update(
-    keepsLease
-      ? { stallOwner: viewer.id, rentStatus: true }
-      : { stallOwner: viewer.id, rentStatus: true, startAt: today, endAt },
-    { where: { stallNumber: stallId } },
-  )
-  if (viewer.role === 'user') {
-    await UserTable.update({ role: 'rental' }, { where: { id: viewer.id } })
-  }
-  return payment
 }
 
 export const paymentRoutes = new Hono<AuthType>()
@@ -239,6 +261,9 @@ export const paymentRoutes = new Hono<AuthType>()
       }
 
       const { error } = await tryCatch(settle(intent, viewer))
+      if (error instanceof PaymentRefused) {
+        return c.json({ message: error.message }, error.status)
+      }
       if (error) {
         logFailure(c, error, 'Confirm Payment Error')
         return c.json({ message: 'Internal Server Error' }, 500)

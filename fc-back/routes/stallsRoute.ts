@@ -170,6 +170,8 @@ export const stallsRoute = new Hono<AuthType>()
         return c.json({ message: 'Internal Server Error' }, 500)
       }
 
+      if (tenant?.role === 'user') await tenant.update({ role: 'rental' })
+
       return c.json({ stall: updatedStall }, 200)
     },
   )
