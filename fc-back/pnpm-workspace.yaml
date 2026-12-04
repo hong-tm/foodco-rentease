@@ -2,6 +2,8 @@ allowBuilds:
   better-sqlite3: false
   esbuild: true
   sqlite3: false
+minimumReleaseAgeExclude:
+  - tar@8.1.2
 overrides:
   'zod': '4.6.6'
   '@opentelemetry/api': '1.9.1'
@@ -20,7 +22,7 @@ overrides:
   'postcss': '8.5.23'
   'qs': '6.16.1'
   'rollup': '4.59.0'
-  'tar': '8.0.0'
+  'tar': '8.1.2'
   'tar-fs': '2.1.4'
   'underscore': '1.13.8'
   'uuid': '11.1.1'
