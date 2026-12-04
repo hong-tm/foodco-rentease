@@ -251,7 +251,7 @@ export function FeedbackDisplayPage() {
             {data ? <TablePager pager={pager} noun="responses" /> : null}
           </TablePanel>
 
-          <div className="flex flex-col gap-4 xl:sticky xl:top-16 xl:max-h-[calc(100svh-5rem)] xl:overflow-y-auto xl:overscroll-contain xl:[scrollbar-width:thin]">
+          <div className="flex flex-col gap-4 xl:sticky xl:top-16 xl:max-h-[calc(100svh-5rem)] xl:[scrollbar-width:thin] xl:overflow-y-auto xl:overscroll-contain">
             <Panel>
               <PanelHeader title="Ratings" meta="Share of all responses" />
               {all.length === 0 && data ? (

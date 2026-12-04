@@ -239,7 +239,7 @@ export function StallAvailabilityPage() {
                 <PanelEmpty>No stalls in this state.</PanelEmpty>
               ) : null}
               {listed.length > 0 ? (
-                <ul className="-mx-2 flex max-h-[560px] min-h-0 flex-1 flex-col divide-y overflow-y-auto [scrollbar-width:thin]">
+                <ul className="-mx-2 flex max-h-[560px] min-h-0 flex-1 [scrollbar-width:thin] flex-col divide-y overflow-y-auto">
                   {listed.map((stall) => {
                     const price = priceOf(stall)
                     return (
