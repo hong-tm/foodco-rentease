@@ -361,7 +361,7 @@ export default function UserDashboardSidebar({
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
-      <SidebarContent className="gap-0 [scrollbar-color:--alpha(var(--foreground)/20)_transparent] [scrollbar-width:thin]">
+      <SidebarContent className="[scrollbar-width:thin] [scrollbar-color:--alpha(var(--foreground)/20)_transparent] gap-0">
         <NavMain items={data[currentRole]?.navMain || []} />
         <NavSecondary
           items={data[currentRole]?.navSecondary}
