@@ -277,3 +277,14 @@ test('passes the mermaid rule for a four-backtick fence', () => {
   )
   assert.equal(result.ok, true)
 })
+
+test('fails the mermaid rule when a four-backtick opener is never closed at length', () => {
+  const result = checkPrVisual(
+    pr({
+      body: '````mermaid\nflowchart TD\n  A --> B\n```',
+      files: [f('fc-back/lib/permissions.ts')],
+    })
+  )
+  assert.equal(result.ok, false)
+  assert.ok(result.failures.some((m) => /mermaid/.test(m)))
+})

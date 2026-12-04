@@ -35,16 +35,18 @@ function assetUrls(body) {
 
 function hasMermaid(body) {
   const lines = body.split(/\r?\n/)
-  let inBlock = false
+  let fence = 0
   let content = false
   for (const line of lines) {
-    if (!inBlock && /^ {0,3}`{3,}mermaid\s*$/.test(line)) {
-      inBlock = true
+    const open = line.match(/^ {0,3}(`{3,})mermaid\s*$/)
+    const close = line.match(/^ {0,3}(`{3,})\s*$/)
+    if (!fence && open) {
+      fence = open[1].length
       content = false
-    } else if (inBlock && /^ {0,3}`{3,}\s*$/.test(line)) {
+    } else if (fence && close && close[1].length >= fence) {
       if (content) return true
-      inBlock = false
-    } else if (inBlock && /\S/.test(line)) content = true
+      fence = 0
+    } else if (fence && /\S/.test(line) && !close) content = true
   }
   return false
 }
