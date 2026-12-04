@@ -90,7 +90,7 @@
 <summary><b>Prerequisites</b></summary>
 <br>
 
-- Node.js (v20.19+ or v22.12+)
+- Node.js (v22.12+)
 - pnpm (v11+)
 - PostgreSQL (v14+)
 - Stripe account
