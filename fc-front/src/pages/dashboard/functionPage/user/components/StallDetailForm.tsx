@@ -112,19 +112,27 @@ export default function StallDetailForm({
         </CardDescription>
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-gray-500">Size:</span>
+            <span className="text-muted-foreground text-sm font-medium">
+              Size:
+            </span>
             <span className="text-sm font-semibold">{stall.stallSize} m²</span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-gray-500">Status:</span>
+            <span className="text-muted-foreground text-sm font-medium">
+              Status:
+            </span>
             <Badge variant={stall.rentStatus ? 'destructive' : 'secondary'}>
               {stall.rentStatus ? 'Occupied' : 'Available'}
             </Badge>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-gray-500">Owner:</span>
+            <span className="text-muted-foreground text-sm font-medium">
+              Tenant:
+            </span>
             <span className="text-sm font-semibold">
-              {stall.stallOwnerId?.name || 'No owner'}
+              {stall.rentStatus
+                ? (stall.stallOwnerId?.name ?? 'Leased')
+                : 'None'}
             </span>
           </div>
         </div>

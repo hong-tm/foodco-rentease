@@ -58,6 +58,7 @@ type PaymentRecordsTableProps = {
   records: PaymentRecord[]
   showMonthFilter?: boolean
   isLoading: boolean
+  unbilledRent?: number
 }
 
 const monthKey = (date: string | Date) => format(new Date(date), 'yyyy-MM')
@@ -82,6 +83,7 @@ export function PaymentRecordsTable({
   records,
   showMonthFilter = false,
   isLoading,
+  unbilledRent = 0,
 }: PaymentRecordsTableProps) {
   const { data: session } = useSession()
   const isRental = session?.user?.role === 'rental'
@@ -145,6 +147,11 @@ export function PaymentRecordsTable({
       ),
     ),
   }))
+  const firstRentDue =
+    selectedMonth === 'all' &&
+    (selectedType === 'all' || selectedType === 'rental')
+      ? unbilledRent
+      : 0
   const scopeLabel =
     selectedMonth === 'all'
       ? 'all months'
@@ -236,14 +243,26 @@ export function PaymentRecordsTable({
               <EmptyMedia variant="icon">
                 <ReceiptIcon />
               </EmptyMedia>
-              <EmptyTitle>No payments yet</EmptyTitle>
+              <EmptyTitle>
+                {unbilledRent > 0
+                  ? `First rent due: ${formatRM(unbilledRent)}`
+                  : 'No payments yet'}
+              </EmptyTitle>
               <EmptyDescription>
-                {session?.user?.role !== 'admin'
-                  ? 'Your first rental payment shows here once you pay for an approved stall.'
-                  : 'Payments show here as soon as a tenant pays.'}
+                {unbilledRent > 0
+                  ? 'Your lease has started. Pay the first rent on Utilities and the receipt shows here.'
+                  : session?.user?.role !== 'admin'
+                    ? 'Your first rental payment shows here once you pay for an approved stall.'
+                    : 'Payments show here as soon as a tenant pays.'}
               </EmptyDescription>
             </EmptyHeader>
-            {session?.user?.role !== 'admin' ? (
+            {unbilledRent > 0 ? (
+              <EmptyContent>
+                <Button asChild className="max-md:h-11">
+                  <Link to="/dashboard/stall-utilities">Pay first rent</Link>
+                </Button>
+              </EmptyContent>
+            ) : session?.user?.role !== 'admin' ? (
               <EmptyContent>
                 <Button asChild className="max-md:h-11">
                   <Link to="/dashboard/user-appointment">
@@ -281,9 +300,11 @@ export function PaymentRecordsTable({
               },
               {
                 label: 'Outstanding',
-                value: formatRM(sumOf(pending)),
-                note: `${pending.length} unpaid, ${scopeLabel}`,
-                tone: pending.length ? 'warning' : undefined,
+                value: formatRM(sumOf(pending) + firstRentDue),
+                note: firstRentDue
+                  ? `${pending.length} unpaid + first rent ${formatRM(firstRentDue)}, paid on Utilities`
+                  : `${pending.length} unpaid, ${scopeLabel}`,
+                tone: pending.length || firstRentDue ? 'warning' : undefined,
                 selected: selectedStatus === 'unpaid',
                 onSelect: pending.length
                   ? () => {
@@ -507,7 +528,7 @@ export function PaymentRecordsTable({
                 ) : null}
               </TableBody>
             </Table>
-            <TablePager pager={pager} noun="records" />
+            <TablePager pager={pager} noun="record" />
           </TablePanel>
         </>
       ) : null}

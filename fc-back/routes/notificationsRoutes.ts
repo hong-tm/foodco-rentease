@@ -9,6 +9,7 @@ import {
   updateAppointmentStatusSchema,
 } from '../lib/sharedType.js'
 import { tryCatch } from '../lib/try-catch.js'
+import { adminVerify, requireSession } from '../lib/verifyuser.js'
 
 type ReadRank = { unread: number; read: number; rejected: number }
 
@@ -28,7 +29,7 @@ const orderByRead = (rank: ReadRank): Order => [
 ]
 
 export const notificationsRoutes = new Hono<AuthType>()
-  .get('/', async (c) => {
+  .get('/', adminVerify(), async (c) => {
     const notifications = await NotificationTable.findAll({
       order: orderByRead({ unread: 1, read: 2, rejected: 3 }),
     })
@@ -64,15 +65,15 @@ export const notificationsRoutes = new Hono<AuthType>()
   })
   .post(
     '/',
+    requireSession(),
     zValidator('json', createAppointmentSchema, (result, c) => {
       if (!result.success) {
         return c.json({ message: 'Invalid appointment data!' }, 400)
       }
     }),
     async (c) => {
-      const data = c.req.valid('json')
+      const data = { ...c.req.valid('json'), userId: c.var.user.id }
 
-      // Check if notification with same message and userId already exists
       const existingNotification = await NotificationTable.findOne({
         where: {
           userId: data.userId,
@@ -107,6 +108,7 @@ export const notificationsRoutes = new Hono<AuthType>()
   )
   .post(
     '/update-appoitmentStatus',
+    adminVerify(),
     zValidator('json', updateAppointmentStatusSchema, (result, c) => {
       if (!result.success) {
         return c.json({ message: 'Invalid appointment data!' }, 400)

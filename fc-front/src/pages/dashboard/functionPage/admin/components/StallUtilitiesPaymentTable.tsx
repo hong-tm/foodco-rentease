@@ -251,7 +251,7 @@ export default function StallUtilitiesPaymentTable() {
               ) : null}
             </TableBody>
           </Table>
-          <TablePager pager={pager} noun="bills" />
+          <TablePager pager={pager} noun="bill" />
         </>
       ) : null}
     </TablePanel>

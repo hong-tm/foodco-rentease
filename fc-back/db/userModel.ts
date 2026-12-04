@@ -275,7 +275,7 @@ export class Stall extends Model<
   @BelongsTo(() => user, 'stallOwner')
   declare stallOwnerId?: NonAttribute<user>
   @Attribute(DataTypes.STRING)
-  declare stallOwner: CreationOptional<string>
+  declare stallOwner: CreationOptional<string | null>
 
   @Attribute(DataTypes.BOOLEAN)
   @NotNull
@@ -283,10 +283,10 @@ export class Stall extends Model<
   declare rentStatus: CreationOptional<boolean>
 
   @Attribute(DataTypes.DATE)
-  declare startAt: CreationOptional<Date>
+  declare startAt: CreationOptional<Date | null>
 
   @Attribute(DataTypes.DATE)
-  declare endAt: CreationOptional<Date>
+  declare endAt: CreationOptional<Date | null>
 
   // 'userId' in User references PaymentTable.id
   @HasMany(() => Utilities, 'stallId')

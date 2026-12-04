@@ -181,7 +181,7 @@ export default function UsersTable() {
               ) : null}
             </TableBody>
           </Table>
-          <TablePager pager={pager} noun="accounts" />
+          <TablePager pager={pager} noun="account" />
         </>
       ) : null}
     </TablePanel>

@@ -103,19 +103,23 @@ export default function StallUtilitiesDetails() {
 
   const handlePayment = async (
     type: string,
-    amount: number,
     stallId: number,
     paymentId: string,
   ) => {
     if (!userId || startingKey) return
     setStartingKey(`${stallId}-${type}`)
     try {
-      const response = await createPaymentIntent(amount, stallId, userId)
+      const response = await createPaymentIntent({
+        stallId,
+        billId: paymentId || undefined,
+      })
       setClientSecret(response.clientSecret)
-      setSelectedPayment({ type, amount, stallId, paymentId })
+      setSelectedPayment({ type, amount: response.amount, stallId, paymentId })
       setIsPaymentModalOpen(true)
-    } catch {
-      toast.error('Could not start the payment. Try again.')
+    } catch (error) {
+      toast.error('Could not start the payment.', {
+        description: error instanceof Error ? error.message : undefined,
+      })
     } finally {
       setStartingKey(null)
     }
@@ -205,7 +209,6 @@ export default function StallUtilitiesDetails() {
                       onPay={() =>
                         handlePayment(
                           bill.kind,
-                          bill.amount,
                           stall.stallNumber,
                           bill.record?.paymentId || '',
                         )
@@ -226,9 +229,6 @@ export default function StallUtilitiesDetails() {
           clientSecret={clientSecret}
           amount={selectedPayment.amount}
           stallId={selectedPayment.stallId}
-          userId={userId || ''}
-          paymentType={selectedPayment.type}
-          originalPaymentId={selectedPayment.paymentId}
         />
       )}
     </div>

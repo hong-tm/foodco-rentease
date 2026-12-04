@@ -1,3 +1,4 @@
+import { useSession } from '@/api/adminApi'
 import { useNavigate, useRouter } from '@tanstack/react-router'
 import { ChevronLeftIcon, Undo2Icon } from 'lucide-react'
 
@@ -7,10 +8,12 @@ import { Button } from '@/components/ui/button'
 export default function NotFoundPage() {
   const navigate = useNavigate()
   const router = useRouter()
+  const { data: session } = useSession()
+  const signedIn = Boolean(session?.user)
 
   return (
     <div>
-      <AuroraBackground className="-z-15">
+      <AuroraBackground className="z-15">
         <div className="z-10 flex h-screen w-full flex-col items-center justify-center gap-4 text-center">
           <h1 className="scroll-m-20 text-4xl font-extrabold tracking-tight lg:text-6xl">
             (；´д｀)ゞ 404
@@ -26,10 +29,12 @@ export default function NotFoundPage() {
             </Button>
             <Button
               variant="secondary"
-              onClick={() => navigate({ to: '/', replace: true })}
+              onClick={() =>
+                navigate({ to: signedIn ? '/dashboard' : '/', replace: true })
+              }
             >
               <ChevronLeftIcon />
-              Login Page
+              {signedIn ? 'Dashboard' : 'Sign in'}
             </Button>
           </div>
         </div>

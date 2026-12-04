@@ -25,6 +25,7 @@ import { Route as DashboardFeedbackRouteImport } from './routes/dashboard/feedba
 import { Route as DashboardPaymentSuccessRouteImport } from './routes/dashboard/payment-success'
 import { Route as DashboardRentalDashboardRouteImport } from './routes/dashboard/rental-dashboard'
 import { Route as DashboardRentalReportRouteImport } from './routes/dashboard/rental-report'
+import { Route as DashboardSendFeedbackRouteImport } from './routes/dashboard/send-feedback'
 import { Route as DashboardStallAvailabilityRouteImport } from './routes/dashboard/stall-availability'
 import { Route as DashboardStallPaymentRouteImport } from './routes/dashboard/stall-payment'
 import { Route as DashboardStallUtilitiesRouteImport } from './routes/dashboard/stall-utilities'
@@ -114,6 +115,11 @@ const DashboardRentalReportRoute = DashboardRentalReportRouteImport.update({
   path: '/rental-report',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
+const DashboardSendFeedbackRoute = DashboardSendFeedbackRouteImport.update({
+  id: '/send-feedback',
+  path: '/send-feedback',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
 const DashboardStallAvailabilityRoute =
   DashboardStallAvailabilityRouteImport.update({
     id: '/stall-availability',
@@ -165,6 +171,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/payment-success': typeof DashboardPaymentSuccessRoute
   '/dashboard/rental-dashboard': typeof DashboardRentalDashboardRoute
   '/dashboard/rental-report': typeof DashboardRentalReportRoute
+  '/dashboard/send-feedback': typeof DashboardSendFeedbackRoute
   '/dashboard/stall-availability': typeof DashboardStallAvailabilityRoute
   '/dashboard/stall-payment': typeof DashboardStallPaymentRoute
   '/dashboard/stall-utilities': typeof DashboardStallUtilitiesRoute
@@ -189,6 +196,7 @@ export interface FileRoutesByTo {
   '/dashboard/payment-success': typeof DashboardPaymentSuccessRoute
   '/dashboard/rental-dashboard': typeof DashboardRentalDashboardRoute
   '/dashboard/rental-report': typeof DashboardRentalReportRoute
+  '/dashboard/send-feedback': typeof DashboardSendFeedbackRoute
   '/dashboard/stall-availability': typeof DashboardStallAvailabilityRoute
   '/dashboard/stall-payment': typeof DashboardStallPaymentRoute
   '/dashboard/stall-utilities': typeof DashboardStallUtilitiesRoute
@@ -214,6 +222,7 @@ export interface FileRoutesById {
   '/dashboard/payment-success': typeof DashboardPaymentSuccessRoute
   '/dashboard/rental-dashboard': typeof DashboardRentalDashboardRoute
   '/dashboard/rental-report': typeof DashboardRentalReportRoute
+  '/dashboard/send-feedback': typeof DashboardSendFeedbackRoute
   '/dashboard/stall-availability': typeof DashboardStallAvailabilityRoute
   '/dashboard/stall-payment': typeof DashboardStallPaymentRoute
   '/dashboard/stall-utilities': typeof DashboardStallUtilitiesRoute
@@ -240,6 +249,7 @@ export interface FileRouteTypes {
     | '/dashboard/payment-success'
     | '/dashboard/rental-dashboard'
     | '/dashboard/rental-report'
+    | '/dashboard/send-feedback'
     | '/dashboard/stall-availability'
     | '/dashboard/stall-payment'
     | '/dashboard/stall-utilities'
@@ -264,6 +274,7 @@ export interface FileRouteTypes {
     | '/dashboard/payment-success'
     | '/dashboard/rental-dashboard'
     | '/dashboard/rental-report'
+    | '/dashboard/send-feedback'
     | '/dashboard/stall-availability'
     | '/dashboard/stall-payment'
     | '/dashboard/stall-utilities'
@@ -288,6 +299,7 @@ export interface FileRouteTypes {
     | '/dashboard/payment-success'
     | '/dashboard/rental-dashboard'
     | '/dashboard/rental-report'
+    | '/dashboard/send-feedback'
     | '/dashboard/stall-availability'
     | '/dashboard/stall-payment'
     | '/dashboard/stall-utilities'
@@ -419,6 +431,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardRentalReportRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
+    '/dashboard/send-feedback': {
+      id: '/dashboard/send-feedback'
+      path: '/send-feedback'
+      fullPath: '/dashboard/send-feedback'
+      preLoaderRoute: typeof DashboardSendFeedbackRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
     '/dashboard/stall-availability': {
       id: '/dashboard/stall-availability'
       path: '/stall-availability'
@@ -475,6 +494,7 @@ interface DashboardRouteRouteChildren {
   DashboardPaymentSuccessRoute: typeof DashboardPaymentSuccessRoute
   DashboardRentalDashboardRoute: typeof DashboardRentalDashboardRoute
   DashboardRentalReportRoute: typeof DashboardRentalReportRoute
+  DashboardSendFeedbackRoute: typeof DashboardSendFeedbackRoute
   DashboardStallAvailabilityRoute: typeof DashboardStallAvailabilityRoute
   DashboardStallPaymentRoute: typeof DashboardStallPaymentRoute
   DashboardStallUtilitiesRoute: typeof DashboardStallUtilitiesRoute
@@ -494,6 +514,7 @@ const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardPaymentSuccessRoute: DashboardPaymentSuccessRoute,
   DashboardRentalDashboardRoute: DashboardRentalDashboardRoute,
   DashboardRentalReportRoute: DashboardRentalReportRoute,
+  DashboardSendFeedbackRoute: DashboardSendFeedbackRoute,
   DashboardStallAvailabilityRoute: DashboardStallAvailabilityRoute,
   DashboardStallPaymentRoute: DashboardStallPaymentRoute,
   DashboardStallUtilitiesRoute: DashboardStallUtilitiesRoute,

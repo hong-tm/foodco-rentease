@@ -1,4 +1,3 @@
-import type { Context } from 'hono'
 import { Hono } from 'hono'
 import { zValidator } from '@hono/zod-validator'
 import { Parser } from '@json2csv/plainjs'
@@ -6,6 +5,7 @@ import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import Stripe from 'stripe'
 
 import {
+  Notification as NotificationTable,
   Payment as PaymentTable,
   Stall as StallTable,
   user as UserTable,
@@ -13,16 +13,17 @@ import {
 import env from '../env.js'
 import type { AuthType } from '../lib/auth.js'
 import {
+  confirmPaymentSchema,
   createPaymentRecordSchema,
   paymentIntentSchema,
-  updatePaymentStatusSchema,
 } from '../lib/sharedType.js'
-import type {
-  PaymentIntentResponse,
-  RawPaymentRecord,
-} from '../lib/sharedType.js'
+import type { PaymentIntentResponse } from '../lib/sharedType.js'
 import { tryCatch } from '../lib/try-catch.js'
-import { adminVerify } from '../lib/verifyuser.js'
+import {
+  adminVerify,
+  requireSession,
+  type SessionUser,
+} from '../lib/verifyuser.js'
 
 const findPayments = (where?: { userId: string }) =>
   PaymentTable.findAll({
@@ -31,22 +32,162 @@ const findPayments = (where?: { userId: string }) =>
     include: ['paymentUser'],
   })
 
-function logFailure(c: Context<AuthType>, error: any, label: string) {
+function logFailure(
+  c: { var: Pick<AuthType['Variables'], 'logger'> },
+  error: any,
+  label: string,
+) {
   c.var.logger.error({ cause: error.cause, message: error.message }, label)
 }
 
+const stripeApi = env.STRIPE_API_URL ? new URL(env.STRIPE_API_URL) : null
+
 const stripe = new Stripe(env.STRIPE_SECRET_KEY, {
   apiVersion: '2025-02-24.acacia',
+  ...(stripeApi && {
+    host: stripeApi.hostname,
+    port: stripeApi.port,
+    protocol: stripeApi.protocol === 'http:' ? 'http' : 'https',
+  }),
 })
 
-export const paymentRoutes = new Hono<AuthType>()
-  .get('/records', async (c) => {
-    try {
-      const payments = await findPayments()
+class PaymentRefused extends Error {
+  constructor(
+    message: string,
+    readonly status: 400 | 403 | 404 | 409,
+  ) {
+    super(message)
+  }
+}
 
-      if (!payments) {
-        return c.json({ message: 'Payment not found!' }, 404)
-      }
+async function chargeFor(
+  viewer: SessionUser,
+  stallId: number,
+  billId: string | undefined,
+) {
+  if (billId) {
+    const bill = await PaymentTable.findOne({
+      where: { paymentId: billId, userId: viewer.id, paymentStatus: false },
+    })
+    if (!bill) throw new PaymentRefused('This bill is already paid.', 404)
+    return {
+      amount: Number(bill.paymentAmount),
+      stallId: bill.stallId,
+      paymentType: bill.paymentType,
+    }
+  }
+
+  const stall = await StallTable.findByPk(stallId, {
+    include: ['stallTierNumber'],
+  })
+  if (!stall?.stallTierNumber) {
+    throw new PaymentRefused('This stall has no rental tier yet.', 404)
+  }
+
+  const paidRent = await PaymentTable.findOne({
+    where: {
+      userId: viewer.id,
+      stallId,
+      paymentType: 'rental',
+      paymentStatus: true,
+    },
+  })
+  if (paidRent) throw new PaymentRefused('Rent is already paid.', 409)
+
+  const assigned = stall.rentStatus && stall.stallOwner === viewer.id
+  const approved = await NotificationTable.findOne({
+    where: { userId: viewer.id, stallNumber: stallId, notificationRead: true },
+  })
+  if (!assigned && !(approved && !stall.rentStatus)) {
+    throw new PaymentRefused('This stall is not approved for you.', 403)
+  }
+
+  return {
+    amount: Number(stall.stallTierNumber.tierPrice) * Number(stall.stallSize),
+    stallId,
+    paymentType: 'rental',
+  }
+}
+
+async function settle(intent: Stripe.PaymentIntent, viewer: SessionUser) {
+  const { billId, paymentType } = intent.metadata
+  const stallId = Number(intent.metadata.stallId)
+
+  return PaymentTable.sequelize.transaction(async (transaction) => {
+    const existing = await PaymentTable.findByPk(intent.id, { transaction })
+    if (existing) return existing
+
+    if (billId) {
+      await PaymentTable.update(
+        { paymentStatus: true, paymentId: intent.id },
+        { where: { paymentId: billId, userId: viewer.id }, transaction },
+      )
+      return PaymentTable.findByPk(intent.id, { transaction })
+    }
+
+    const refunds = await stripe.refunds.list({
+      payment_intent: intent.id,
+      limit: 1,
+    })
+    if (refunds.data.length > 0) {
+      throw new PaymentRefused('This payment was refunded.', 409)
+    }
+
+    const stall = await StallTable.findByPk(stallId, {
+      transaction,
+      lock: true,
+    })
+    if (!stall) throw new PaymentRefused('This stall no longer exists.', 404)
+    if (stall.rentStatus && stall.stallOwner !== viewer.id) {
+      await stripe.refunds.create(
+        { payment_intent: intent.id },
+        { idempotencyKey: `refund-${intent.id}` },
+      )
+      throw new PaymentRefused(
+        'Someone else took this stall first. Your payment was refunded.',
+        409,
+      )
+    }
+
+    const payment = await PaymentTable.create(
+      {
+        paymentId: intent.id,
+        stallId,
+        userId: viewer.id,
+        paymentAmount: (intent.amount / 100).toFixed(2),
+        paymentType,
+        paymentStatus: true,
+        paymentDate: new Date(intent.created * 1000),
+      },
+      { transaction },
+    )
+
+    const keepsLease =
+      stall.stallOwner === viewer.id && stall.startAt && stall.endAt
+    const today = new Date()
+    const endAt = new Date(today)
+    endAt.setFullYear(today.getFullYear() + 1)
+    await stall.update(
+      keepsLease
+        ? { stallOwner: viewer.id, rentStatus: true }
+        : { stallOwner: viewer.id, rentStatus: true, startAt: today, endAt },
+      { transaction },
+    )
+    await UserTable.update(
+      { role: 'rental' },
+      { where: { id: viewer.id, role: 'user' }, transaction },
+    )
+    return payment
+  })
+}
+
+export const paymentRoutes = new Hono<AuthType>()
+  .get('/records', requireSession(), async (c) => {
+    const viewer = c.var.user
+    try {
+      const payments = await findPayments(
+        viewer.role === 'admin' ? undefined : { userId: viewer.id },
+      )
 
       return c.json(payments, 200)
     } catch (error: any) {
@@ -57,22 +198,37 @@ export const paymentRoutes = new Hono<AuthType>()
 
   .post(
     '/create-payment-intent',
+    requireSession(),
     zValidator('json', paymentIntentSchema),
     async (c) => {
-      try {
-        const { amount, stallId, userId } = c.req.valid('json')
+      const viewer = c.var.user
+      const { stallId, billId } = c.req.valid('json')
+      const { data: charge, error: refused } = await tryCatch(
+        chargeFor(viewer, stallId, billId),
+      )
+      if (refused) {
+        if (refused instanceof PaymentRefused) {
+          return c.json({ message: refused.message }, refused.status)
+        }
+        logFailure(c, refused, 'Create Payment Intent Error')
+        return c.json({ message: 'Internal Server Error!' }, 500)
+      }
 
+      try {
         const paymentIntent = await stripe.paymentIntents.create({
-          amount: Math.round(amount * 100),
+          amount: Math.round(charge.amount * 100),
           currency: 'myr',
           metadata: {
-            stallId: stallId.toString(),
-            userId,
+            stallId: charge.stallId.toString(),
+            userId: viewer.id,
+            paymentType: charge.paymentType,
+            billId: billId ?? '',
           },
         })
 
         const response: PaymentIntentResponse = {
           clientSecret: paymentIntent.client_secret || '',
+          amount: charge.amount,
         }
         return c.json(response, 201)
       } catch (error: any) {
@@ -83,103 +239,49 @@ export const paymentRoutes = new Hono<AuthType>()
   )
 
   .post(
-    '/create-record',
-    zValidator('json', createPaymentRecordSchema),
+    '/confirm',
+    requireSession(),
+    zValidator('json', confirmPaymentSchema),
     async (c) => {
-      try {
-        const data = c.req.valid('json')
-        const payment = await PaymentTable.create({
-          ...data,
-          paymentDate: new Date(data.paymentDate),
-        })
+      const viewer = c.var.user
+      const { paymentIntentId } = c.req.valid('json')
 
-        if (!payment) {
-          return c.json({ message: 'Payment not found!' }, 404)
-        }
+      const { data: intent, error: lookupError } = await tryCatch(
+        stripe.paymentIntents.retrieve(paymentIntentId),
+      )
+      if (lookupError) {
+        logFailure(c, lookupError, 'Confirm Payment Lookup Error')
+        return c.json({ message: 'Stripe has no such payment.' }, 404)
+      }
+      if (intent.metadata.userId !== viewer.id) {
+        return c.json({ message: 'This payment is not yours.' }, 403)
+      }
 
-        // Update stall information
-        const today = new Date()
-        const endDate = new Date(today)
-        endDate.setFullYear(today.getFullYear() + 1)
+      const summary = {
+        status: intent.status,
+        amount: intent.amount / 100,
+        stallId: Number(intent.metadata.stallId),
+        paymentType: intent.metadata.paymentType ?? 'rental',
+        isBill: Boolean(intent.metadata.billId),
+      }
+      if (intent.status !== 'succeeded') {
+        return c.json(summary, 200)
+      }
 
-        await StallTable.update(
-          {
-            stallOwner: data.userId,
-            rentStatus: true,
-            startAt: today,
-            endAt: endDate,
-          },
-          {
-            where: {
-              stallNumber: data.stallId,
-            },
-          },
-        )
-
-        await UserTable.update(
-          {
-            role: 'rental',
-          },
-          {
-            where: { id: data.userId },
-          },
-        )
-
-        const paymentRecord: RawPaymentRecord = {
-          paymentId: payment.paymentId || '',
-          stallId: payment.stallId || 0,
-          userId: payment.userId || '',
-          paymentType: payment.paymentType || '',
-          paymentAmount: payment.paymentAmount || '',
-          paymentStatus: payment.paymentStatus || false,
-          paymentDate: payment.paymentDate || new Date(),
-          paymentUser: payment.paymentUser
-            ? {
-                id: payment.paymentUser.id || '',
-                name: payment.paymentUser.name,
-                image: payment.paymentUser.image,
-              }
-            : null,
-        }
-
-        return c.json(paymentRecord, 201)
-      } catch (error: any) {
-        logFailure(c, error, 'Create Payment Record Error')
+      const { error } = await tryCatch(settle(intent, viewer))
+      if (error instanceof PaymentRefused) {
+        return c.json({ message: error.message }, error.status)
+      }
+      if (error) {
+        logFailure(c, error, 'Confirm Payment Error')
         return c.json({ message: 'Internal Server Error' }, 500)
       }
-    },
-  )
-
-  .post(
-    '/update-payment-status',
-    zValidator('json', updatePaymentStatusSchema),
-    async (c) => {
-      try {
-        const data = c.req.valid('json')
-        const payment = await PaymentTable.update(
-          {
-            paymentStatus: data.paymentStatus,
-            paymentId: data.newPaymentId, // Update payment ID to new one from Stripe
-          },
-          {
-            where: { paymentId: data.paymentId },
-            returning: true,
-          },
-        )
-
-        if (!payment) {
-          return c.json({ message: 'Payment record not found' }, 404)
-        }
-
-        return c.json(payment, 201)
-      } catch (error: any) {
-        logFailure(c, error, 'Update Payment Status Error')
-        return c.json({ message: 'Internal Sever Error!' }, 500)
-      }
+      return c.json(summary, 200)
     },
   )
   .post(
     '/create-utility-payment',
+    adminVerify(),
     zValidator('json', createPaymentRecordSchema, (result, c) => {
       if (!result.success) {
         return c.json({ message: 'Invalid payment data!' }, 400)
