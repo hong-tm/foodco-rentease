@@ -14,6 +14,7 @@ const STRUCTURAL_NAME = /(?:permission|auth|guard|state|machine|polic(?:y|ies)|r
 const ASSET_URL = /^https?:\/\/(?:github\.com\/user-attachments\/|(?:user-images|private-user-images|user-attachments)\.githubusercontent\.com\/)/
 const BODY_URL = /https?:\/\/[^\s<>"')]+/g
 const ESCAPE_REASON = /^No-visual-reason:[ \t]*\S/m
+const CJK = /[\u3400-\u4dbf\u4e00-\u9fff\u3000-\u303f\uff00-\uffef\uf900-\ufaff]/
 const MAX_LISTED = 3
 const LINE_THRESHOLD = 300
 
@@ -53,6 +54,7 @@ function hasMermaid(body) {
 
 export function checkPrVisual(pr) {
   const body = pr.body ?? ''
+  const title = pr.title ?? ''
   const labels = (pr.labels ?? []).map((l) => (typeof l === 'string' ? l : l.name ?? '')).filter(Boolean)
   const author = pr.author?.login ?? ''
   const files = (pr.files ?? []).map((f) => ({
@@ -64,9 +66,15 @@ export function checkPrVisual(pr) {
   const hasReason = ESCAPE_REASON.test(body)
   const live = files.filter((f) => !isNoise(f.path))
 
+  const failures = []
+  if (CJK.test(body) || CJK.test(title))
+    failures.push(
+      'the title or body contains CJK characters; write the PR title and body in English only, including mermaid labels and image alt text'
+    )
+
   if (BOT_AUTHOR.test(author)) return { ok: true, skipped: `bot author ${author}` }
-  if (live.length > 0 && live.every((f) => isDoc(f.path))) return { ok: true, skipped: 'docs-only PR' }
-  if (hasLabel && hasReason) return { ok: true, skipped: 'no-visual escape hatch' }
+  if (failures.length === 0 && live.length > 0 && live.every((f) => isDoc(f.path))) return { ok: true, skipped: 'docs-only PR' }
+  if (failures.length === 0 && hasLabel && hasReason) return { ok: true, skipped: 'no-visual escape hatch' }
 
   const visualFiles = files.filter((f) => isVisual(f.path)).map((f) => f.path)
   const structuralFiles = files.filter((f) => isStructural(f.path)).map((f) => f.path)
@@ -74,7 +82,6 @@ export function checkPrVisual(pr) {
 
   const needImage = visualFiles.length > 0
   const needMermaid = structuralFiles.length > 0 || lines > LINE_THRESHOLD
-  const failures = []
   const list = (ps) => {
     const head = ps.slice(0, MAX_LISTED).join(', ')
     return ps.length > MAX_LISTED ? `${head} (+${ps.length - MAX_LISTED} more)` : head

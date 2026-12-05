@@ -4,8 +4,9 @@ import { checkPrVisual } from './check-pr-visual.mjs'
 
 const f = (path, additions = 10, deletions = 0) => ({ path, additions, deletions })
 
-const pr = ({ body = '', author = { login: 'yihong' }, labels = [], files = [] } = {}) => ({
+const pr = ({ body = '', title = '', author = { login: 'yihong' }, labels = [], files = [] } = {}) => ({
   body,
+  title,
   author,
   labels,
   files,
@@ -287,4 +288,47 @@ test('fails the mermaid rule when a four-backtick opener is never closed at leng
   )
   assert.equal(result.ok, false)
   assert.ok(result.failures.some((m) => /mermaid/.test(m)))
+})
+
+test('fails when the body contains CJK characters', () => {
+  const result = checkPrVisual(
+    pr({
+      body: withMermaid('## \u95ee\u9898\n![before](https://github.com/user-attachments/assets/abc123)'),
+      files: [f('fc-front/src/components/PaymentModal.tsx')],
+    })
+  )
+  assert.equal(result.ok, false)
+  assert.ok(result.failures.some((m) => /CJK/.test(m)))
+})
+
+test('fails when the title contains CJK characters', () => {
+  const result = checkPrVisual(
+    pr({
+      title: 'fix: \u4fee\u590d\u4ed8\u6b3e',
+      body: withMermaid('![before](https://github.com/user-attachments/assets/abc123)'),
+      files: [f('fc-front/src/components/PaymentModal.tsx')],
+    })
+  )
+  assert.equal(result.ok, false)
+  assert.ok(result.failures.some((m) => /CJK/.test(m)))
+})
+
+test('fails a docs-only PR whose body contains CJK characters', () => {
+  const result = checkPrVisual(
+    pr({ body: '## \u8bf4\u660e\n\u4e2d\u6587\u6b63\u6587', files: [f('README.md', 5)] })
+  )
+  assert.equal(result.ok, false)
+  assert.ok(result.failures.some((m) => /CJK/.test(m)))
+})
+
+test('the no-visual escape hatch does not bypass the language rule', () => {
+  const result = checkPrVisual(
+    pr({
+      body: 'No-visual-reason: ci only\n\u4f46\u6b63\u6587\u5939\u4e86\u4e2d\u6587',
+      labels: [{ name: 'no-visual' }],
+      files: [f('fc-front/src/components/PaymentModal.tsx')],
+    })
+  )
+  assert.equal(result.ok, false)
+  assert.ok(result.failures.some((m) => /CJK/.test(m)))
 })

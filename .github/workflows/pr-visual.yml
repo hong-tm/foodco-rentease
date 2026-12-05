@@ -36,5 +36,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          gh pr view "$PR_NUMBER" --json body,author,labels,files > pr.json
+          gh pr view "$PR_NUMBER" --json title,body,author,labels,files > pr.json
           node scripts/check-pr-visual.mjs --input pr.json
