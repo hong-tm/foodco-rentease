@@ -1,17 +1,10 @@
 // Feature journey: admin creates a water bill for leased stall 1.
 // Proves UI -> POST /api/payments/... -> Payments row -> table row. Exit 0 = pass.
-// Usage: NODE_PATH=/usr/local/lib/node_modules node journey-utility-bill.mjs
-import { execFileSync } from 'node:child_process'
-import { writeFileSync } from 'node:fs'
-import { evidenceDir, open } from './drive.mjs'
+// Usage: node journey-utility-bill.mjs   (after `source $RUN/env`)
+import { journey, open, sql } from './drive.mjs'
 
-const pgPort = process.env.FOODCO_PG_PORT ?? '55432'
-const sql = (q) =>
-  execFileSync('runuser', ['-u', 'postgres', '--', 'psql', '-h', 'localhost', '-p', pgPort, '-U', 'foodco', '-d', 'foodco', '-tAc', q], { encoding: 'utf8' }).trim()
+const { step, finish } = journey('utility-bill')
 const bills = () => sql(`select count(*) from "Payments" where "stallId" = 1 and "paymentType" = 'water' and "paymentAmount"::numeric = 42.50`)
-
-const log = []
-const step = (msg) => { log.push(msg); console.log(msg) }
 
 const before = Number(bills())
 step(`db water bills before: ${before}`)
@@ -39,8 +32,4 @@ const after = bills()
 step(`db water bills after: ${after}`)
 await browser.close()
 
-const ok = res?.ok() && Number(after) === before + 1 && errors.length === 0
-step(errors.length ? `browser errors:\n  ${errors.join('\n  ')}` : 'browser errors: none')
-step(ok ? 'PASS utility-bill' : 'FAIL utility-bill')
-writeFileSync(`${evidenceDir}/utility-bill.log`, `${log.join('\n')}\n`)
-process.exit(ok ? 0 : 1)
+finish(res?.ok() && Number(after) === before + 1, errors)

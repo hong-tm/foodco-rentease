@@ -1,0 +1,70 @@
+name: Verify E2E
+
+on:
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "23 18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-e2e:
+    name: Unit tests and browser journeys
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "22"
+
+      - name: Install pnpm
+        run: npm install -g pnpm@11.25.0
+
+      - name: Install backend dependencies
+        run: pnpm -C fc-back install --frozen-lockfile
+
+      - name: Install frontend dependencies
+        run: pnpm -C fc-front install --frozen-lockfile
+
+      - name: Unit tests
+        run: pnpm -C fc-front test
+
+      # Server binaries only: launch.sh runs its own cluster, so no main cluster is created.
+      - name: Install PostgreSQL 17
+        run: |
+          sudo mkdir -p /etc/postgresql-common/createcluster.d
+          echo 'create_main_cluster = false' | sudo tee /etc/postgresql-common/createcluster.d/verify.conf
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y --no-install-recommends postgresql-17
+
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps chromium
+
+      - name: Browser journeys
+        env:
+          FOODCO_VERIFY_EVIDENCE: ${{ runner.temp }}/verify-evidence
+        run: pnpm -C fc-front verify:e2e
+
+      - name: Upload journey evidence
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: verify-e2e-evidence
+          path: ${{ runner.temp }}/verify-evidence
+          if-no-files-found: ignore
+          retention-days: 14

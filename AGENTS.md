@@ -29,6 +29,8 @@ pnpm -C fc-front lint               # oxlint
 pnpm -C fc-front build              # vite build -> ../fc-back/webpage
 pnpm -C fc-front check:keyframes    # every used --animate-* token keeps its keyframes
 pnpm -C fc-front knip               # dead files / unused deps (symbol rules are off; scoped via fc-front/knip.json)
+pnpm -C fc-front test               # node --test: fc-front/src/**/*.test.ts + scripts/*.test.mjs
+pnpm -C fc-front verify:e2e         # every verify-foodco journey on a fresh Postgres + seed (needs Postgres binaries + Playwright)
 pnpm -C fc-front check              # prettier --write (rewrites, run before committing)
 ```
 
@@ -38,8 +40,8 @@ every fc-back import.
 
 Hard invariants:
 
-- There is no automated test suite yet; a UI change needs before/after screenshots as its proof.
-- Behavior changes are proven on the running app with `.agents/skills/verify-foodco` (own Postgres + seed, Playwright journeys that check the API call and the DB row). A toast or a passing typecheck is not proof.
+- Unit tests are few (`pnpm -C fc-front test`); a UI change needs before/after screenshots as its proof.
+- Behavior changes are proven on the running app with `.agents/skills/verify-foodco` (own Postgres + seed, Playwright journeys that check the API call and the DB row). A toast or a passing typecheck is not proof. A UI change that moves a label a journey uses updates that journey in the same PR; `verify:e2e` runs on every PR.
 - Formatting is prettier's call: run `pnpm -C fc-front check` / `-C fc-back check` before committing.
 - 纠正 agent 一次，能机械判定的就写成检查：加进 `scripts/check-guardrails.mjs` 的 `RULES`，或 oxlint 规则，不往本文件加话。计数降了跑 `node scripts/check-guardrails.mjs --update` 锁定；基线只能手改调高，评审能看到。
 - 不写代码注释：约束写成类型、测试或检查，原因写进 commit message。
