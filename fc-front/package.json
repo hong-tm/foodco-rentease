@@ -13,7 +13,9 @@
     "knip": "knip",
     "check": "prettier --write .",
     "typecheck": "tsc --noEmit",
-    "check:keyframes": "node scripts/check-keyframes.mjs"
+    "check:keyframes": "node scripts/check-keyframes.mjs",
+    "test": "node --test \"src/**/*.test.ts\" ../scripts/*.test.mjs",
+    "verify:e2e": "../.agents/skills/verify-foodco/scripts/run-all.sh"
   },
   "dependencies": {
     "@better-fetch/fetch": "^1.1.18",
