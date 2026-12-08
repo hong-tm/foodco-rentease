@@ -5,8 +5,8 @@
 import { writeFileSync } from 'node:fs'
 
 const role = process.argv[2] ?? 'admin'
-const out = process.argv[3] ?? `/tmp/foodco-verify/state-${role}.json`
-const base = `http://localhost:${process.env.FOODCO_APP_PORT ?? 3100}`
+const out = process.argv[3] ?? `${process.env.FOODCO_VERIFY_RUN}/state-${role}.json`
+const base = `http://localhost:${process.env.FOODCO_APP_PORT}`
 const email = `${role}@verify.test`
 
 const res = await fetch(`${base}/api/auth/sign-in/email`, {
