@@ -100,8 +100,8 @@ export default function FeedbackHapinessLineChart({
                 ? `Lowest ${shown.length} of ${rows.length} stalls`
                 : `${rows.length} stalls`}
             </span>
-            <Button variant="quiet" asChild>
-              <Link to="/dashboard/feedback">Read feedback</Link>
+            <Button variant="quiet" render={<Link to="/dashboard/feedback" />}>
+              Read feedback
             </Button>
           </p>
         </>

@@ -9,7 +9,6 @@ import { PageHeader } from '@/pages/dashboard/components/PageHeader'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { CheckIcon } from 'lucide-react'
-import { toast } from 'sonner'
 
 import { formatDate, formatRM, formatSize } from '@/lib/format'
 import { stallLabel } from '@/lib/stall-lease'
@@ -22,6 +21,7 @@ import {
   PanelHeader,
   PanelRowsSkeleton,
 } from '@/components/ui/panel'
+import { toast } from '@/components/ui/toast'
 import PaymentModal from '@/components/PaymentModal'
 
 import { billsDue, stallBills, type Bill } from '../bills'
@@ -141,8 +141,11 @@ export default function StallUtilitiesDetails() {
       <PageHeader
         title="Utilities"
         actions={
-          <Button variant="outline" asChild>
-            <Link to="/dashboard/rental-report">Payment records</Link>
+          <Button
+            variant="outline"
+            render={<Link to="/dashboard/rental-report" />}
+          >
+            Payment records
           </Button>
         }
       >

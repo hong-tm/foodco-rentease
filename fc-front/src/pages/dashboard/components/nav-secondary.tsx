@@ -33,17 +33,17 @@ export function NavSecondary({
           {items.map((item) => (
             <SidebarMenuItem key={item.title}>
               <SidebarMenuButton
-                asChild
                 size="sm"
                 isActive={pathname === item.url}
+                render={
+                  <Link
+                    to={item.url}
+                    onClick={() => isMobile && setOpenMobile(false)}
+                  />
+                }
               >
-                <Link
-                  to={item.url}
-                  onClick={() => isMobile && setOpenMobile(false)}
-                >
-                  <item.icon />
-                  <span>{item.title}</span>
-                </Link>
+                <item.icon />
+                <span>{item.title}</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
           ))}

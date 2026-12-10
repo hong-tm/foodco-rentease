@@ -37,7 +37,7 @@ export function ResponsiveSheetDialog({
 
   if (isMobile) {
     return (
-      <Drawer open={isOpen} onOpenChange={setIsOpen} autoFocus>
+      <Drawer open={isOpen} onOpenChange={setIsOpen}>
         <DrawerContent>
           <DrawerHeader>
             <DrawerTitle>{title}</DrawerTitle>
@@ -49,8 +49,8 @@ export function ResponsiveSheetDialog({
             {children}
           </div>
           <DrawerFooter className="pt-2">
-            <DrawerClose asChild>
-              <Button variant="ghost">Cancel</Button>
+            <DrawerClose render={<Button variant="ghost" />}>
+              Cancel
             </DrawerClose>
           </DrawerFooter>
         </DrawerContent>
@@ -61,10 +61,7 @@ export function ResponsiveSheetDialog({
   return (
     <Sheet open={isOpen} onOpenChange={setIsOpen}>
       <SheetContent
-        onOpenAutoFocus={(event) => {
-          event.preventDefault()
-          ;(event.currentTarget as HTMLElement).focus()
-        }}
+        initialFocus="content"
         className="overflow-y-auto sm:max-w-[525px]"
       >
         <SheetHeader>

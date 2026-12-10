@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { fetchStallNumbersQueryOptions } from '@/api/stallApi'
-import { VisuallyHidden } from '@radix-ui/react-visually-hidden'
 import { useQuery } from '@tanstack/react-query'
 import { CheckIcon, ChevronsUpDownIcon } from 'lucide-react'
 
@@ -52,21 +51,22 @@ export function StallCombobox({
   if (!isMobile) {
     return (
       <Popover open={open} onOpenChange={setOpen} modal={true}>
-        <PopoverTrigger asChild>
-          <Button
-            variant="outline"
-            role="combobox"
-            aria-expanded={open}
-            className="w-full justify-between"
-          >
-            {value
-              ? stalls.find((stall) => parseInt(stall.value, 10) === value)
-                  ?.label
-              : 'Select Stall...'}
-            <ChevronsUpDownIcon className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-          </Button>
+        <PopoverTrigger
+          render={
+            <Button
+              variant="outline"
+              role="combobox"
+              aria-expanded={open}
+              className="w-full justify-between"
+            />
+          }
+        >
+          {value
+            ? stalls.find((stall) => parseInt(stall.value, 10) === value)?.label
+            : 'Select Stall...'}
+          <ChevronsUpDownIcon className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </PopoverTrigger>
-        <PopoverContent className="w-(--radix-popover-trigger-width) p-0">
+        <PopoverContent className="w-(--anchor-width) p-0">
           <StallList setOpen={setOpen} setValue={onChange} value={value} />
         </PopoverContent>
       </Popover>
@@ -75,26 +75,26 @@ export function StallCombobox({
 
   return (
     <Drawer open={open} onOpenChange={setOpen}>
-      <DrawerTrigger asChild>
-        <Button
-          variant="outline"
-          role="combobox"
-          aria-expanded={open}
-          className="w-full justify-between"
-        >
-          {value
-            ? stalls.find((stall) => parseInt(stall.value, 10) === value)?.label
-            : 'Select Stall...'}
-          <ChevronsUpDownIcon className="ml-2 size-4 shrink-0 opacity-50" />
-        </Button>
+      <DrawerTrigger
+        render={
+          <Button
+            variant="outline"
+            role="combobox"
+            aria-expanded={open}
+            className="w-full justify-between"
+          />
+        }
+      >
+        {value
+          ? stalls.find((stall) => parseInt(stall.value, 10) === value)?.label
+          : 'Select Stall...'}
+        <ChevronsUpDownIcon className="ml-2 size-4 shrink-0 opacity-50" />
       </DrawerTrigger>
-      <VisuallyHidden>
-        <DrawerHeader>
-          <DrawerTitle></DrawerTitle>
-          <DrawerDescription></DrawerDescription>
-        </DrawerHeader>
-      </VisuallyHidden>
       <DrawerContent>
+        <DrawerHeader className="sr-only">
+          <DrawerTitle>Select stall</DrawerTitle>
+          <DrawerDescription>Search and pick a stall</DrawerDescription>
+        </DrawerHeader>
         <div className="mt-4 border-t">
           <StallList setOpen={setOpen} setValue={onChange} value={value} />
         </div>
@@ -123,8 +123,8 @@ function StallList({
             <CommandItem
               key={stall.value}
               value={stall.value}
-              onSelect={(currentValue) => {
-                const numericValue = parseInt(currentValue, 10) // Convert to number
+              onSelect={() => {
+                const numericValue = parseInt(stall.value, 10)
                 setValue(numericValue === value ? null : numericValue) // Toggle selection
                 setOpen(false)
               }}

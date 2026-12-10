@@ -127,8 +127,11 @@ export default function RentalStallsDetail({
         <div className="pb-4 md:pb-5">
           <PanelEmpty>
             You hold no stalls.{' '}
-            <Button variant="quiet" asChild>
-              <Link to="/dashboard/stall-availability">See free stalls</Link>
+            <Button
+              variant="quiet"
+              render={<Link to="/dashboard/stall-availability" />}
+            >
+              See free stalls
             </Button>
           </PanelEmpty>
         </div>

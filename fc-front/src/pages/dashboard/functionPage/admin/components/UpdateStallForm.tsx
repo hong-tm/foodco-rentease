@@ -11,7 +11,6 @@ import type { StallUserAttributes } from '@server/db/userModel'
 import { updateStallSchema } from '@server/lib/sharedType'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useForm, useWatch, type UseFormReturn } from 'react-hook-form'
-import { toast } from 'sonner'
 import * as z from 'zod/v4'
 
 import { useIsMobile } from '@/hooks/use-mobile'
@@ -39,6 +38,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { toast } from '@/components/ui/toast'
 
 /** Rent for the selected tier and size, so the figure follows both fields. */
 function PricePreview({
@@ -141,6 +141,7 @@ function StallFormFields({
                     step="0.01"
                     placeholder="Stall Size"
                     {...field}
+                    value={String(field.value ?? '')}
                     onChange={(e) => field.onChange(e.target.valueAsNumber)}
                   />
                 </FormControl>
@@ -159,12 +160,17 @@ function StallFormFields({
                   <div className="space-y-2">
                     <Select
                       value={
-                        field.value.tierId ? field.value.tierId.toString() : ''
+                        field.value.tierId
+                          ? field.value.tierId.toString()
+                          : null
                       }
-                      onValueChange={(value) => handleTierSelect(value, field)}
+                      placeholder="Select tier"
+                      onValueChange={(value) =>
+                        value && handleTierSelect(value, field)
+                      }
                     >
                       <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Select tier" />
+                        <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
                         {tierData.map((tier) => (
@@ -226,11 +232,12 @@ function StallFormFields({
                   <FormLabel className="select-none">Tenant</FormLabel>
                   <FormControl>
                     <Select
-                      value={field.value || undefined}
+                      value={field.value || null}
                       onValueChange={field.onChange}
+                      placeholder="Select tenant"
                     >
                       <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Select tenant" />
+                        <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
                         {tenants.approved.length ? (

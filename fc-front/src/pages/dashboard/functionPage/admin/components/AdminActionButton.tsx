@@ -10,7 +10,6 @@ import {
   UserRoundCogIcon,
   UserXIcon,
 } from 'lucide-react'
-import { toast } from 'sonner'
 
 import { authClient } from '@/lib/auth-client'
 
@@ -18,11 +17,13 @@ import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { toast } from '@/components/ui/toast'
 
 type UserAction = {
   userId: string
@@ -157,31 +158,35 @@ export function AdminActionButton({
           open={openBanUser}
           setOpen={setOpenBanUser}
         />
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Account actions"
-            className="size-8 max-md:size-11"
-          >
-            <EllipsisVerticalIcon />
-          </Button>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Account actions"
+              className="size-8 max-md:size-11"
+            />
+          }
+        >
+          <EllipsisVerticalIcon />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuLabel>Admin Action</DropdownMenuLabel>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => setOpenChangeRole(true)}>
-            <UserPenIcon />
-            Change Role
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => setOpenImpersonate(true)}>
-            <UserRoundCogIcon />
-            Impersonate User
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => setOpenBanUser(true)}>
-            {userBanned ? <UserRoundCheckIcon /> : <UserXIcon />}
-            {userBanned ? 'Unban User' : 'Ban User'}
-          </DropdownMenuItem>
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>Admin Action</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => setOpenChangeRole(true)}>
+              <UserPenIcon />
+              Change Role
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setOpenImpersonate(true)}>
+              <UserRoundCogIcon />
+              Impersonate User
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setOpenBanUser(true)}>
+              {userBanned ? <UserRoundCheckIcon /> : <UserXIcon />}
+              {userBanned ? 'Unban User' : 'Ban User'}
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
           <DropdownMenuSeparator />
         </DropdownMenuContent>
       </DropdownMenu>

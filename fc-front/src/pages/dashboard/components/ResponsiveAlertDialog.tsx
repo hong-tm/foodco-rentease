@@ -61,15 +61,17 @@ export function ResponsiveAlertDialog({
             >
               {confirmLabel}
             </Button>
-            <DrawerClose asChild>
-              <Button
-                variant="ghost"
-                size="default"
-                className="w-full"
-                onClick={() => setOpen(false)}
-              >
-                Cancel
-              </Button>
+            <DrawerClose
+              render={
+                <Button
+                  variant="ghost"
+                  size="default"
+                  className="w-full"
+                  onClick={() => setOpen(false)}
+                />
+              }
+            >
+              Cancel
             </DrawerClose>
           </DrawerFooter>
         </DrawerContent>
@@ -89,7 +91,12 @@ export function ResponsiveAlertDialog({
           <AlertDialogCancel onClick={() => setOpen(false)}>
             Cancel
           </AlertDialogCancel>
-          <AlertDialogAction onClick={onClick}>
+          <AlertDialogAction
+            onClick={() => {
+              onClick()
+              setOpen(false)
+            }}
+          >
             {confirmLabel}
           </AlertDialogAction>
         </AlertDialogFooter>

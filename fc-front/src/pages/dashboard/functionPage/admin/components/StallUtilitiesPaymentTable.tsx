@@ -97,7 +97,10 @@ export default function StallUtilitiesPaymentTable() {
           ]}
         />
         <div className="flex gap-2 max-md:w-full md:ml-auto">
-          <Select value={selectedType} onValueChange={setSelectedType}>
+          <Select
+            value={selectedType}
+            onValueChange={(next) => next && setSelectedType(next)}
+          >
             <SelectTrigger
               aria-label="Filter by type"
               className="w-32 max-md:h-11 max-md:flex-1"
@@ -110,7 +113,10 @@ export default function StallUtilitiesPaymentTable() {
               <SelectItem value="electric">Electric</SelectItem>
             </SelectContent>
           </Select>
-          <Select value={selectedUser} onValueChange={setSelectedUser}>
+          <Select
+            value={selectedUser}
+            onValueChange={(next) => next && setSelectedUser(next)}
+          >
             <SelectTrigger
               aria-label="Filter by tenant"
               className="w-48 max-md:h-11 max-md:flex-1"

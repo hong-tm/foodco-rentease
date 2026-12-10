@@ -170,8 +170,12 @@ export function StallAvailabilityPage() {
         title="Stall availability"
         actions={
           isAdmin ? (
-            <Button variant="outline" asChild className="max-md:h-11">
-              <Link to="/dashboard/admin-appointment">Stall appointments</Link>
+            <Button
+              variant="outline"
+              className="max-md:h-11"
+              render={<Link to="/dashboard/admin-appointment" />}
+            >
+              Stall appointments
             </Button>
           ) : null
         }

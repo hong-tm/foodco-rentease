@@ -48,11 +48,11 @@ export function AdminStallPayment() {
         title="Utilities"
         actions={
           <Sheet open={open} onOpenChange={setOpen}>
-            <SheetTrigger asChild>
-              <Button className="max-md:h-11 max-md:w-full">
-                <PlusIcon />
-                New bill
-              </Button>
+            <SheetTrigger
+              render={<Button className="max-md:h-11 max-md:w-full" />}
+            >
+              <PlusIcon />
+              New bill
             </SheetTrigger>
             <SheetContent className="overflow-y-auto">
               <SheetHeader>
