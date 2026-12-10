@@ -1,77 +1,94 @@
-'use client'
-
 import * as React from 'react'
-import { OTPInput, OTPInputContext } from 'input-otp'
+import * as OTPInputPrimitive from '@ui-sdk/react/otp-input'
+import { cn } from 'cn'
 import { MinusIcon } from 'lucide-react'
 
-import { cn } from '@/lib/utils'
+const REGEXP_ONLY_DIGITS = /^\d+$/
+const REGEXP_ONLY_CHARS = /^[a-zA-Z]+$/
+const REGEXP_ONLY_DIGITS_AND_CHARS = /^[a-zA-Z0-9]+$/
 
 function InputOTP({
   className,
   containerClassName,
   ...props
-}: React.ComponentProps<typeof OTPInput> & {
+}: React.ComponentProps<typeof OTPInputPrimitive.OTPInput> & {
   containerClassName?: string
 }) {
   return (
-    <OTPInput
-      data-slot="input-otp"
-      containerClassName={cn(
-        'flex items-center gap-2 has-disabled:opacity-50',
+    <OTPInputPrimitive.OTPInput
+      className={cn(
+        'flex items-center gap-2 has-disabled:opacity-50 data-disabled:cursor-not-allowed data-disabled:opacity-50',
         containerClassName,
+        className,
       )}
-      className={cn('disabled:cursor-not-allowed', className)}
       {...props}
     />
   )
 }
 
-function InputOTPGroup({ className, ...props }: React.ComponentProps<'div'>) {
+function InputOTPGroup({
+  className,
+  ...props
+}: React.ComponentProps<typeof OTPInputPrimitive.OTPInputGroup>) {
   return (
-    <div
-      data-slot="input-otp-group"
-      className={cn('flex items-center', className)}
+    <OTPInputPrimitive.OTPInputGroup
+      className={cn(
+        'has-aria-invalid:border-destructive has-aria-invalid:ring-destructive/20 dark:has-aria-invalid:ring-destructive/40 flex items-center rounded-md has-aria-invalid:ring-3',
+        className,
+      )}
       {...props}
     />
   )
 }
 
 function InputOTPSlot({
-  index,
   className,
   ...props
-}: React.ComponentProps<'div'> & {
-  index: number
-}) {
-  const inputOTPContext = React.useContext(OTPInputContext)
-  const { char, hasFakeCaret, isActive } = inputOTPContext?.slots[index] ?? {}
-
+}: React.ComponentProps<typeof OTPInputPrimitive.OTPInputSlot>) {
   return (
-    <div
-      data-slot="input-otp-slot"
-      data-active={isActive}
+    <OTPInputPrimitive.OTPInputSlot
       className={cn(
         'data-[active=true]:border-ring data-[active=true]:ring-ring/50 data-[active=true]:aria-invalid:ring-destructive/20 dark:data-[active=true]:aria-invalid:ring-destructive/40 aria-invalid:border-destructive data-[active=true]:aria-invalid:border-destructive dark:bg-input/30 border-input relative flex h-9 w-9 items-center justify-center border-y border-r text-sm shadow-xs transition-all outline-none first:rounded-l-md first:border-l last:rounded-r-md data-[active=true]:z-10 data-[active=true]:ring-[3px]',
         className,
       )}
+      render={(slotProps, state) => (
+        <div {...slotProps} data-active={state.active ? 'true' : undefined} />
+      )}
       {...props}
     >
-      {char}
-      {hasFakeCaret && (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <div className="animate-caret-blink bg-foreground h-4 w-px duration-1000" />
-        </div>
+      {(state) => (
+        <>
+          {state.char}
+          {state.hasFakeCaret && (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+              <div className="animate-caret-blink bg-foreground h-4 w-px duration-1000" />
+            </div>
+          )}
+        </>
       )}
-    </div>
+    </OTPInputPrimitive.OTPInputSlot>
   )
 }
 
-function InputOTPSeparator({ ...props }: React.ComponentProps<'div'>) {
+function InputOTPSeparator({
+  ...props
+}: React.ComponentProps<typeof OTPInputPrimitive.OTPInputSeparator>) {
   return (
-    <div data-slot="input-otp-separator" role="separator" {...props}>
+    <OTPInputPrimitive.OTPInputSeparator
+      className="flex items-center [&_svg:not([class*='size-'])]:size-4"
+      {...props}
+    >
       <MinusIcon />
-    </div>
+    </OTPInputPrimitive.OTPInputSeparator>
   )
 }
 
-export { InputOTP, InputOTPGroup, InputOTPSlot, InputOTPSeparator }
+export {
+  InputOTP,
+  InputOTPGroup,
+  InputOTPSlot,
+  InputOTPSeparator,
+  REGEXP_ONLY_CHARS,
+  REGEXP_ONLY_DIGITS,
+  REGEXP_ONLY_DIGITS_AND_CHARS,
+}

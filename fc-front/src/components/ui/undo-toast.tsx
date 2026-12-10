@@ -1,9 +1,9 @@
 import { Undo2Icon } from 'lucide-react'
-import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
+import { toast } from '@/components/ui/toast'
 
-// The undo contract for the whole site: the ring animation, sonner's
+// The undo contract for the whole site: the ring animation, the toast's
 // toast lifetime and the commit timer in use-deferred-action must all
 // read this one constant.
 export const UNDO_WINDOW_MS = 5000
@@ -24,7 +24,7 @@ export function UndoToast({
   title,
   onUndo,
 }: {
-  id: string | number
+  id: string
   title: string
   onUndo: () => void
 }) {

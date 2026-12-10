@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { format } from 'date-fns'
+import { format, parseISO } from 'date-fns'
 import { CalendarIcon } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
@@ -41,30 +41,31 @@ export function DateField({
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <FormControl>
-          <Button
-            variant="outline"
-            className={cn(
-              'w-full justify-start pl-3 text-left font-normal',
-              !date && 'text-muted-foreground',
-              className,
-            )}
-          >
-            <CalendarIcon className="mr-2 h-4 w-4" />
-            {date ? format(date, 'PPP') : <span>{placeholder}</span>}
-          </Button>
-        </FormControl>
-      </PopoverTrigger>
+      <FormControl>
+        <PopoverTrigger
+          render={
+            <Button
+              variant="outline"
+              className={cn(
+                'w-full justify-start pl-3 text-left font-normal',
+                !date && 'text-muted-foreground',
+                className,
+              )}
+            />
+          }
+        >
+          <CalendarIcon className="mr-2 h-4 w-4" />
+          {date ? format(date, 'PPP') : <span>{placeholder}</span>}
+        </PopoverTrigger>
+      </FormControl>
       <PopoverContent className="w-auto p-0" align="start">
         <Calendar
           mode="single"
-          selected={date}
-          onSelect={(next) => {
-            onChange(next)
+          value={date ? format(date, 'yyyy-MM-dd') : null}
+          onValueChange={(next) => {
+            onChange(typeof next === 'string' ? parseISO(next) : undefined)
             setOpen(false)
           }}
-          autoFocus
           className={calendarClassName}
         />
       </PopoverContent>
