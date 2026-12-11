@@ -141,7 +141,9 @@ function StallFormFields({
                     step="0.01"
                     placeholder="Stall Size"
                     {...field}
-                    value={String(field.value ?? '')}
+                    value={
+                      Number.isNaN(field.value) ? '' : String(field.value ?? '')
+                    }
                     onChange={(e) => field.onChange(e.target.valueAsNumber)}
                   />
                 </FormControl>

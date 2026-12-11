@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { ProgressCircle } from '@/components/ui/progress-circle'
-import { ToastTitle, toast } from '@/components/ui/toast'
+import { ToastContent, ToastTitle, toast } from '@/components/ui/toast'
 import { createUndoWindow } from '@/components/undo-window'
 
 const UNDO_WINDOW_MS = 5_000
@@ -53,10 +53,7 @@ function UndoToastContent({
   }
 
   return (
-    <div
-      data-slot="undo-toast"
-      className="flex h-full w-full items-center gap-3 p-3 pl-4"
-    >
+    <ToastContent data-slot="undo-toast" className="w-full p-3 pl-4">
       <ProgressCircle value={progress} />
       <ToastTitle className="flex-1 font-normal">{message}</ToastTitle>
       <Button
@@ -68,7 +65,7 @@ function UndoToastContent({
       >
         {rewinding ? 'Restored' : 'Undo'}
       </Button>
-    </div>
+    </ToastContent>
   )
 }
 
