@@ -5,7 +5,6 @@ import { signupformSchema } from '@server/lib/sharedType'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { Loader2Icon } from 'lucide-react'
 import { useForm } from 'react-hook-form'
-import { toast } from 'sonner'
 import { z } from 'zod/v4'
 
 import { authClient } from '@/lib/auth-client'
@@ -29,6 +28,7 @@ import {
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { PasswordInput } from '@/components/ui/passwod-input'
+import { toast } from '@/components/ui/toast'
 import { FishSymbolIcon } from '@/components/fish-symbol'
 // import { PhoneInput } from "@/components/ui/phone-input";
 import { ModeToggle } from '@/components/mode-toggle'

@@ -19,7 +19,6 @@ import {
   StoreIcon,
   UsersIcon,
 } from 'lucide-react'
-import { toast } from 'sonner'
 
 import { authClient } from '@/lib/auth-client'
 
@@ -34,6 +33,7 @@ import {
   SidebarMenuItem,
   SidebarMenuSkeleton,
 } from '@/components/ui/sidebar'
+import { toast } from '@/components/ui/toast'
 import { RentEaseMark } from '@/components/rentease-mark'
 
 type Role = 'admin' | 'user' | 'rental'
@@ -350,25 +350,23 @@ export default function UserDashboardSidebar({
           <SidebarMenuItem>
             <SidebarMenuButton
               size="lg"
-              asChild
               className="hover:bg-transparent active:bg-transparent"
+              render={<Link to="/dashboard" />}
             >
-              <Link to="/dashboard">
-                <span className="size-8 shrink-0">
-                  <RentEaseMark className="size-full" />
+              <span className="size-8 shrink-0">
+                <RentEaseMark className="size-full" />
+              </span>
+              <div className="grid flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
+                <span className="type-strong text-foreground truncate">
+                  FoodCo RentEase
                 </span>
-                <div className="grid flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
-                  <span className="type-strong text-foreground truncate">
-                    FoodCo RentEase
-                  </span>
-                  <span className="type-meta text-muted-foreground truncate capitalize">
-                    {userRole} workspace
-                  </span>
-                </div>
-              </Link>
+                <span className="type-meta text-muted-foreground truncate capitalize">
+                  {userRole} workspace
+                </span>
+              </div>
             </SidebarMenuButton>
             {impersonateButton ? (
-              <SidebarMenuButton asChild>{impersonateButton}</SidebarMenuButton>
+              <SidebarMenuButton render={impersonateButton} />
             ) : null}
           </SidebarMenuItem>
         </SidebarMenu>

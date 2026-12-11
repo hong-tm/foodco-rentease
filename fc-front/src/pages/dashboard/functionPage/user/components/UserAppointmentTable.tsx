@@ -17,7 +17,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { format } from 'date-fns'
 import { CheckIcon } from 'lucide-react'
-import { toast } from 'sonner'
 
 import { formatRM } from '@/lib/format'
 import { payRows } from '@/lib/pay-rows'
@@ -31,6 +30,7 @@ import {
   PanelHeader,
   PanelRowsSkeleton,
 } from '@/components/ui/panel'
+import { toast } from '@/components/ui/toast'
 import PaymentModal from '@/components/PaymentModal'
 
 export default function UserAppointmentTable() {
@@ -129,8 +129,11 @@ export default function UserAppointmentTable() {
       <PageHeader
         title="Appointments"
         actions={
-          <Button variant="outline" asChild>
-            <Link to="/dashboard/stall-availability">Apply for a stall</Link>
+          <Button
+            variant="outline"
+            render={<Link to="/dashboard/stall-availability" />}
+          >
+            Apply for a stall
           </Button>
         }
       >

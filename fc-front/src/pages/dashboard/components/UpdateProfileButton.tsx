@@ -5,7 +5,6 @@ import { updateUsernameFormSchema } from '@server/lib/sharedType'
 import { useQueryClient } from '@tanstack/react-query'
 import { Loader2Icon } from 'lucide-react'
 import { useForm } from 'react-hook-form'
-import { toast } from 'sonner'
 import { z } from 'zod/v4'
 
 import { authClient } from '@/lib/auth-client'
@@ -20,6 +19,7 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import { toast } from '@/components/ui/toast'
 
 import { ResponsiveFormDialog } from './ResponsiveFormDialog'
 

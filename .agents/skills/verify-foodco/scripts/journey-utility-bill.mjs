@@ -24,7 +24,7 @@ await dialog.getByRole('combobox', { name: 'Type' }).click()
 await page.getByRole('option', { name: /water/i }).click()
 await dialog.getByRole('spinbutton', { name: 'Amount (RM)' }).fill('42.50')
 await dialog.getByRole('button', { name: 'Bill date' }).click()
-await page.getByRole('grid').getByRole('button', { name: /\b10(st|nd|rd|th)?\b/ }).first().click()
+await page.getByRole('grid').getByRole('gridcell', { name: / 10, \d{4}$/ }).click()
 
 const posted = page
   .waitForResponse((r) => r.url().includes('/api/payments') && r.request().method() === 'POST', { timeout: 10_000 })

@@ -1,8 +1,11 @@
 import * as React from 'react'
+import {
+  mergeProps,
+  renderElement,
+  type RenderProp,
+} from '@ui-sdk/react/primitive'
 import { cva, type VariantProps } from 'class-variance-authority'
-import { Slot } from 'radix-ui'
-
-import { cn } from '@/lib/utils'
+import { cn } from 'cn'
 
 import { Separator } from '@/components/ui/separator'
 
@@ -56,19 +59,21 @@ function Item({
   className,
   variant = 'default',
   size = 'default',
-  asChild = false,
+  render,
   ...props
-}: React.ComponentProps<'div'> &
-  VariantProps<typeof itemVariants> & { asChild?: boolean }) {
-  const Comp = asChild ? Slot.Root : 'div'
-  return (
-    <Comp
-      data-slot="item"
-      data-variant={variant}
-      data-size={size}
-      className={cn(itemVariants({ variant, size, className }))}
-      {...props}
-    />
+}: React.ComponentProps<'div'> & { render?: RenderProp } & VariantProps<
+    typeof itemVariants
+  >) {
+  return renderElement(
+    'div',
+    mergeProps(
+      { 'data-slot': 'item', 'data-variant': variant, 'data-size': size },
+      {
+        className: cn(itemVariants({ variant, size, className })),
+      },
+      props,
+    ),
+    render,
   )
 }
 

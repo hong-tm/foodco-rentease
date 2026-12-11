@@ -60,12 +60,15 @@ export function RentalDashboard() {
         title="Your stalls"
         actions={
           due.count > 0 ? (
-            <Button asChild>
-              <Link to="/dashboard/stall-utilities">Pay bills</Link>
+            <Button render={<Link to="/dashboard/stall-utilities" />}>
+              Pay bills
             </Button>
           ) : (
-            <Button variant="outline" asChild>
-              <Link to="/dashboard/stall-availability">Apply for a stall</Link>
+            <Button
+              variant="outline"
+              render={<Link to="/dashboard/stall-availability" />}
+            >
+              Apply for a stall
             </Button>
           )
         }

@@ -48,13 +48,16 @@ export default function LatestStallExpiryScrollArea({
             : `${attention.length} past end date or ending within 30 days`
         }
         action={
-          <Button variant="quiet" asChild>
-            <Link
-              to="/dashboard/tenant-information"
-              search={{ view: 'attention' }}
-            >
-              View all
-            </Link>
+          <Button
+            variant="quiet"
+            render={
+              <Link
+                to="/dashboard/tenant-information"
+                search={{ view: 'attention' }}
+              />
+            }
+          >
+            View all
           </Button>
         }
       />

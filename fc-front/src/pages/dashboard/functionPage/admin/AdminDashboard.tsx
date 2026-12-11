@@ -26,16 +26,23 @@ export function AdminDashboard() {
         title="Overview"
         actions={
           <>
-            <Button variant="outline" asChild className="max-md:h-11">
-              <Link to="/dashboard/admin-report">Financial report</Link>
+            <Button
+              variant="outline"
+              className="max-md:h-11"
+              render={<Link to="/dashboard/admin-report" />}
+            >
+              Financial report
             </Button>
-            <Button asChild className="max-md:h-11">
-              <Link
-                to="/dashboard/tenant-information"
-                search={{ view: 'attention' }}
-              >
-                Review leases
-              </Link>
+            <Button
+              className="max-md:h-11"
+              render={
+                <Link
+                  to="/dashboard/tenant-information"
+                  search={{ view: 'attention' }}
+                />
+              }
+            >
+              Review leases
             </Button>
           </>
         }

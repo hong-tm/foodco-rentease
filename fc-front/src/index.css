@@ -1,6 +1,8 @@
-@import 'tailwindcss';
+@layer ui-sdk;
 
+@import 'tailwindcss';
 @import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
 @plugin 'tailwindcss-motion';
 
 @custom-variant dark (&:is(.dark *));
@@ -290,7 +292,7 @@ code {
     }
 
     to {
-      height: var(--radix-collapsible-content-height);
+      height: var(--collapsible-panel-height, var(--accordion-panel-height));
     }
   }
 
@@ -306,7 +308,7 @@ code {
 
   @keyframes slide-up {
     from {
-      height: var(--radix-collapsible-content-height);
+      height: var(--collapsible-panel-height, var(--accordion-panel-height));
     }
 
     to {
@@ -318,6 +320,15 @@ code {
 @layer base {
   * {
     @apply border-border outline-ring/50;
+  }
+
+  [popover] {
+    font-style: normal;
+    font-weight: normal;
+    letter-spacing: normal;
+    text-align: start;
+    text-transform: none;
+    white-space: normal;
   }
 
   html {
@@ -348,7 +359,7 @@ code {
 }
 
 @layer components {
-  .scroll-fade-x {
+  .edge-fade-x {
     --fade-size: 3rem;
     --fade-dir: right;
     --fade-start-pos: 0;
@@ -376,7 +387,7 @@ code {
 
   @supports not (animation-timeline: scroll()) {
     @media (width < 48rem) {
-      .scroll-fade-x {
+      .edge-fade-x {
         mask: linear-gradient(to right, black calc(100% - 3rem), transparent);
       }
     }

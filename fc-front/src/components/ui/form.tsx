@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Label as LabelPrimitive, Slot as SlotPrimitive } from 'radix-ui'
+import { mergeProps, renderElement } from '@ui-sdk/react/primitive'
 import {
   Controller,
   FormProvider,
@@ -88,7 +88,7 @@ function FormItem({ className, ...props }: React.ComponentProps<'div'>) {
 function FormLabel({
   className,
   ...props
-}: React.ComponentProps<typeof LabelPrimitive.Root>) {
+}: React.ComponentProps<typeof Label>) {
   const { error, formItemId } = useFormField()
 
   return (
@@ -103,22 +103,27 @@ function FormLabel({
 }
 
 function FormControl({
+  children,
   ...props
-}: React.ComponentProps<typeof SlotPrimitive.Slot>) {
+}: Omit<React.ComponentProps<'div'>, 'children'> & {
+  children: React.ReactElement
+}) {
   const { error, formItemId, formDescriptionId, formMessageId } = useFormField()
 
-  return (
-    <SlotPrimitive.Slot
-      data-slot="form-control"
-      id={formItemId}
-      aria-describedby={
-        !error
+  return renderElement(
+    'div',
+    mergeProps(
+      {
+        'data-slot': 'form-control',
+        id: formItemId,
+        'aria-describedby': !error
           ? `${formDescriptionId}`
-          : `${formDescriptionId} ${formMessageId}`
-      }
-      aria-invalid={!!error}
-      {...props}
-    />
+          : `${formDescriptionId} ${formMessageId}`,
+        'aria-invalid': !!error,
+      },
+      props,
+    ),
+    children,
   )
 }
 

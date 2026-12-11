@@ -5,7 +5,6 @@ import { changePasswordFormSchema } from '@server/lib/sharedType'
 import { useNavigate } from '@tanstack/react-router'
 import { Loader2Icon } from 'lucide-react'
 import { useForm } from 'react-hook-form'
-import { toast } from 'sonner'
 import { z } from 'zod/v4'
 
 import { authClient } from '@/lib/auth-client'
@@ -21,6 +20,7 @@ import {
 } from '@/components/ui/form'
 import { Panel, PanelHeader } from '@/components/ui/panel'
 import { PasswordInput } from '@/components/ui/passwod-input'
+import { toast } from '@/components/ui/toast'
 
 export default function ChangePasswordPage() {
   const form = useForm<z.infer<typeof changePasswordFormSchema>>({

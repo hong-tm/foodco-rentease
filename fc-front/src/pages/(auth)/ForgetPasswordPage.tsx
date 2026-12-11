@@ -4,7 +4,6 @@ import { Turnstile, type TurnstileInstance } from '@marsidev/react-turnstile'
 import { forgotPasswordFormSchema } from '@server/lib/sharedType'
 import { Loader2Icon } from 'lucide-react'
 import { useForm } from 'react-hook-form'
-import { toast } from 'sonner'
 import { z } from 'zod/v4'
 
 import { authClient } from '@/lib/auth-client'
@@ -27,6 +26,7 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import { toast } from '@/components/ui/toast'
 
 export default function ForgetPasswordPage() {
   const form = useForm<z.infer<typeof forgotPasswordFormSchema>>({

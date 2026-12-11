@@ -35,8 +35,8 @@ export function PaymentSuccessPage() {
         title="No payment to check"
         body="This page opens after you pay for a stall. Your appointments list shows what is still due."
       >
-        <Button asChild>
-          <Link to="/dashboard/user-appointment">Go to appointments</Link>
+        <Button render={<Link to="/dashboard/user-appointment" />}>
+          Go to appointments
         </Button>
       </PaymentPanel>
     )
@@ -63,8 +63,11 @@ export function PaymentSuccessPage() {
           {isFetching ? <Spinner /> : null}
           Check again
         </Button>
-        <Button variant="outline" asChild>
-          <Link to="/dashboard/user-appointment">Go to appointments</Link>
+        <Button
+          variant="outline"
+          render={<Link to="/dashboard/user-appointment" />}
+        >
+          Go to appointments
         </Button>
       </PaymentPanel>
     )
@@ -90,8 +93,8 @@ export function PaymentSuccessPage() {
         title="Payment not completed"
         body={`Nothing was recorded for stall ${data.stallId}. Start the payment again from your appointments.`}
       >
-        <Button asChild>
-          <Link to="/dashboard/user-appointment">Go to appointments</Link>
+        <Button render={<Link to="/dashboard/user-appointment" />}>
+          Go to appointments
         </Button>
       </PaymentPanel>
     )
@@ -103,8 +106,8 @@ export function PaymentSuccessPage() {
       body={`Stripe confirmed ${formatRM(data.amount)} for stall ${data.stallId}. The receipt is in your payment records.`}
     >
       {data.isBill ? (
-        <Button asChild>
-          <Link to="/dashboard/stall-utilities">Back to bills</Link>
+        <Button render={<Link to="/dashboard/stall-utilities" />}>
+          Back to bills
         </Button>
       ) : (
         <Button onClick={openStalls} disabled={opening}>
