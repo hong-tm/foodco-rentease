@@ -9,6 +9,23 @@ SSH="ssh -i ~/.ssh/omo_key -o IdentitiesOnly=yes -o ConnectTimeout=15"
 HOST=root@2a13:a5c7:2000:100::103
 REMOTE_DIR=/www/wwwroot/foodco.nullsoul.com
 STAMP=$(date +%Y%m%d-%H%M%S)
+PORT=3000
+READY_TIMEOUT=60
+
+listener_pid() { ss -tlnpH "sport = :$1" | grep -o 'pid=[0-9]*' | head -1 | cut -d= -f2; }
+wait_ready() {
+  local port=$1 old=$2 deadline=$((SECONDS + $3)) pid='' code=''
+  while [ "$SECONDS" -lt "$deadline" ]; do
+    pid=$(listener_pid "$port")
+    if [ -n "$pid" ] && [ "$pid" != "$old" ]; then
+      code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 2 "http://127.0.0.1:$port/" || true)
+      if [ "$code" = 200 ]; then echo "$pid"; return 0; fi
+    fi
+    sleep 1
+  done
+  echo "last pid=${pid:-none} http=${code:-none}" >&2
+  return 1
+}
 
 echo '--- build ---'
 # Tag both bundles with the shipped commit so Sentry groups errors per release.
@@ -30,20 +47,20 @@ $SSH $HOST "rm -rf $REMOTE_DIR/dist.new && mkdir -p $REMOTE_DIR/dist.new"
 tar -C fc-back/dist -cf - . | $SSH $HOST "tar -C $REMOTE_DIR/dist.new -xf -"
 $SSH $HOST "cd $REMOTE_DIR && mv dist dist.prev && mv dist.new dist && rm -rf dist.prev"
 
-echo '--- restart :3000 by exact pid ---'
-PID=$($SSH $HOST "ss -tlnp | awk '/:3000/ {if (match(\$0, /pid=[0-9]+/)) {print substr(\$0, RSTART+4, RLENGTH-4)}}' | head -1")
-if [ -z "$PID" ]; then echo 'no listener on :3000 — refusing to start a second process'; exit 1; fi
+echo "--- restart :$PORT by exact pid ---"
+PID=$($SSH $HOST "$(declare -f listener_pid); listener_pid $PORT")
+if [ -z "$PID" ]; then echo "no listener on :$PORT — refusing to start a second process"; exit 1; fi
 $SSH $HOST "kill $PID"
-sleep 3
-NEWPID=$($SSH $HOST "ss -tlnp | awk '/:3000/ {if (match(\$0, /pid=[0-9]+/)) {print substr(\$0, RSTART+4, RLENGTH-4)}}' | head -1")
-if [ -z "$NEWPID" ]; then echo 'restart failed: :3000 not listening (pm2 should revive it — check PM2_HOME=/home/www/.pm2)'; exit 1; fi
-echo "restarted pid=$NEWPID (was $PID)"
+NEWPID=$($SSH $HOST "$(declare -f listener_pid wait_ready); wait_ready $PORT $PID $READY_TIMEOUT") || {
+  echo "restart failed: no new pid serving 200 on :$PORT within ${READY_TIMEOUT}s (pm2 should revive it — check PM2_HOME=/home/www/.pm2)"
+  exit 1
+}
+echo "restarted pid=$NEWPID (was $PID), serving 200"
 
 echo '--- verify ---'
 REMOTE_MD5=$($SSH $HOST "md5sum $REMOTE_DIR/webpage/index.html" | awk '{print $1}')
 echo "remote md5: $REMOTE_MD5"
 [ "$REMOTE_MD5" = "$LOCAL_MD5" ] || { echo 'MD5 MISMATCH'; exit 1; }
-sleep 2
 CODE=$(curl -s -o /dev/null -w '%{http_code}' https://foodco.nullsoul.com/)
 CODE2=$(curl -s -o /dev/null -w '%{http_code}' https://foodco.nullsoul.com/)
 ASSET=$(curl -s https://foodco.nullsoul.com/ | grep -o 'assets/index-[^"]*\.js' | head -1)
