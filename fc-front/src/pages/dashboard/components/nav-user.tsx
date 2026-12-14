@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import {
@@ -28,7 +28,11 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar'
 
-import { ResponsiveAlertDialog } from './ResponsiveAlertDialog'
+const ResponsiveAlertDialog = lazy(() =>
+  import('./ResponsiveAlertDialog').then((m) => ({
+    default: m.ResponsiveAlertDialog,
+  })),
+)
 
 export function NavUser({
   user,
@@ -77,14 +81,18 @@ export function NavUser({
   return (
     <SidebarMenu>
       <SidebarMenuItem>
-        <ResponsiveAlertDialog
-          title="Sign out?"
-          description="This clears your session on this device."
-          confirmLabel="Sign out"
-          onClick={handlerSignOut}
-          open={dialogOpen}
-          setOpen={setDialogOpen}
-        />
+        {dialogOpen ? (
+          <Suspense fallback={null}>
+            <ResponsiveAlertDialog
+              title="Sign out?"
+              description="This clears your session on this device."
+              confirmLabel="Sign out"
+              onClick={handlerSignOut}
+              open={dialogOpen}
+              setOpen={setDialogOpen}
+            />
+          </Suspense>
+        ) : null}
         <DropdownMenu>
           <DropdownMenuTrigger
             render={

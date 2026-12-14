@@ -1,5 +1,5 @@
 import { fetchUsersQueryOptions } from '@/api/adminApi'
-import { useNotificationRows } from '@/db/collections'
+import { getAllNotificationQueryOptions } from '@/api/notificationApi'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { startOfDay } from 'date-fns'
@@ -27,7 +27,7 @@ export default function LatestAppointmentScrollArea({
     isLoading,
     error,
     refetch,
-  } = useNotificationRows()
+  } = useQuery(getAllNotificationQueryOptions)
 
   const today = startOfDay(new Date())
   const rows = (notifications ?? [])
