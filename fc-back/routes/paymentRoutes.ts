@@ -12,6 +12,8 @@ import {
 } from '../db/userModel.js'
 import env from '../env.js'
 import type { AuthType } from '../lib/auth.js'
+import { queryPayments } from '../lib/queries.js'
+import { invalidateUserSessions } from '../lib/sessionCache.js'
 import {
   confirmPaymentSchema,
   createPaymentRecordSchema,
@@ -26,11 +28,7 @@ import {
 } from '../lib/verifyuser.js'
 
 const findPayments = (where?: { userId: string }) =>
-  PaymentTable.findAll({
-    where,
-    order: [['paymentDate', 'DESC']],
-    include: ['paymentUser'],
-  })
+  queryPayments(where?.userId)
 
 function logFailure(
   c: { var: Pick<AuthType['Variables'], 'logger'> },
@@ -177,6 +175,7 @@ async function settle(intent: Stripe.PaymentIntent, viewer: SessionUser) {
       { role: 'rental' },
       { where: { id: viewer.id, role: 'user' }, transaction },
     )
+    invalidateUserSessions(viewer.id)
     return payment
   })
 }

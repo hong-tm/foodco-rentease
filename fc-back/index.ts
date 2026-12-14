@@ -1,8 +1,8 @@
+import path from 'node:path'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { prettyJSON } from 'hono/pretty-json'
 import { serve } from '@hono/node-server'
-import { serveStatic } from '@hono/node-server/serve-static'
 import type { TurnstileServerValidationResponse } from '@marsidev/react-turnstile'
 import Sequelize from '@sequelize/core'
 import { PostgresDialect } from '@sequelize/postgres'
@@ -12,6 +12,7 @@ import { pino } from 'pino'
 import pretty from 'pino-pretty'
 
 import { pgConfig } from './db/pgConfig.js'
+import { ensureIndexes } from './db/pgPool.js'
 import {
   Feedback,
   Notification,
@@ -27,6 +28,15 @@ import {
 import env, { allowedOrigins } from './env.js'
 import { initSentry } from './instrument.js'
 import { auth, type AuthType } from './lib/auth.js'
+import { renderSpaHtml } from './lib/bootstrap.js'
+import { fastCompress } from './lib/compression.js'
+import {
+  clearSessionCache,
+  getCachedSession,
+  resolveSession,
+  setCachedSession,
+} from './lib/sessionCache.js'
+import { StaticAssetStore, serveCachedAsset } from './lib/staticAssets.js'
 import { feedbacksRoute } from './routes/feedbacksRoute.js'
 import { notificationsRoutes } from './routes/notificationsRoutes.js'
 import { paymentRoutes } from './routes/paymentRoutes.js'
@@ -34,71 +44,117 @@ import { stallsRoute } from './routes/stallsRoute.js'
 import { usersRoute } from './routes/usersRoute.js'
 
 const app = new Hono<AuthType>()
+const staticAssets = new StaticAssetStore(path.resolve('./webpage'))
 
 if (env.NODE_ENV === 'production') {
   initSentry()
 }
 
 app.use('*', async (c, next) => {
-  const session = await auth.api.getSession({ headers: c.req.raw.headers })
+  if (c.req.method === 'GET' || c.req.method === 'HEAD') {
+    const pathname = c.req.path
+    if (pathname.startsWith('/.vite/')) {
+      return c.notFound()
+    }
+    if (pathname.startsWith('/assets/')) {
+      const asset = staticAssets.get(pathname)
+      return asset ? serveCachedAsset(asset, c.req.raw.headers) : c.notFound()
+    }
+    if (pathname !== '/' && pathname !== '/index.html') {
+      const asset = staticAssets.get(pathname)
+      if (asset) {
+        return serveCachedAsset(asset, c.req.raw.headers)
+      }
+    }
+  }
+  return next()
+})
 
-  if (!session) {
+const corsMiddleware = cors({
+  origin: (origin) => {
+    if (allowedOrigins.includes(origin)) {
+      return origin
+    }
+    return allowedOrigins[0]
+  },
+  allowHeaders: ['Content-Type', 'Authorization'],
+  allowMethods: ['POST', 'GET', 'OPTIONS', 'DELETE'],
+  exposeHeaders: ['Content-Length'],
+  maxAge: 600,
+  credentials: true,
+})
+
+const apiLogger = pinoLogger({
+  pino: pino(
+    {
+      level: env.LOG_LEVEL,
+    },
+    env.NODE_ENV === 'production'
+      ? undefined
+      : pretty({ translateTime: 'SYS:dd-mm-yyyy HH:MM:ss' }),
+  ),
+  http: {
+    reqId: () => crypto.randomUUID(),
+  },
+})
+
+const PUBLIC_API_PATHS = new Set([
+  '/api',
+  '/api/stalls/numbers',
+  '/api/stalls/tierPrices',
+])
+
+const sessionMiddleware = async (c: any, next: () => Promise<void>) => {
+  const pathname = c.req.path
+  if (pathname.startsWith('/api/auth/') || PUBLIC_API_PATHS.has(pathname)) {
     c.set('user', null)
     c.set('session', null)
     return next()
   }
 
-  c.set('user', session.user)
-  c.set('session', session.session)
+  const current = await resolveSession(c.req.raw.headers)
+  if (!current) {
+    c.set('user', null)
+    c.set('session', null)
+    return next()
+  }
+
+  c.set('user', current.user)
+  c.set('session', current.session)
   return next()
-})
+}
 
-// Add CORS middleware for all routes
-app.use(
-  '*',
-  cors({
-    origin: (origin) => {
-      if (allowedOrigins.includes(origin)) {
-        return origin
-      }
-      return allowedOrigins[0] // Default to first allowed origin
-    },
-    allowHeaders: ['Content-Type', 'Authorization'],
-    allowMethods: ['POST', 'GET', 'OPTIONS'],
-    exposeHeaders: ['Content-Length'],
-    maxAge: 600,
-    credentials: true,
-  }),
-)
-
-app.use('*', prettyJSON())
+app.use('/api/*', fastCompress())
+app.use('/api/*', corsMiddleware)
+app.use('/api/*', prettyJSON())
+app.use('/api/*', sessionMiddleware)
+app.use('/session', corsMiddleware)
+app.use('/session', sessionMiddleware)
 
 app.get('/api', (c) => {
   return c.text('API is running!')
 })
 
 app.get('/session', async (c) => {
-  const session = c.get('session')
-  const user = c.get('user')
+  const currentSession = c.get('session')
+  const currentUser = c.get('user')
 
-  if (!user) return c.body(null, 401)
+  if (!currentUser) return c.body(null, 401)
 
   return c.json({
-    session,
-    user,
+    session: currentSession,
+    user: currentUser,
   })
 })
 
 app.post('/api/auth/verify', async (c) => {
   try {
-    // Parse the request body (as JSON)
     const { token } = await c.req.json()
 
     if (!token) {
       return c.json({ success: false, error: 'Token is required' }, 400)
     }
 
-    // Perform the Turnstile validation
     const response = await fetch(env.TURNSTILE_VERIFY_URL, {
       method: 'POST',
       body: `secret=${encodeURIComponent(env.TURNSTILE_SECRET_KEY)}&response=${encodeURIComponent(
@@ -111,62 +167,68 @@ app.post('/api/auth/verify', async (c) => {
 
     const data = (await response.json()) as TurnstileServerValidationResponse
 
-    // Check if the validation was successful
     if (!data.success) {
-      const errorResponse = {
-        success: false,
-        message: 'Verification failed.',
-      }
-      return c.json(errorResponse, 400)
+      return c.json(
+        {
+          success: false,
+          message: 'Verification failed.',
+        },
+        400,
+      )
     }
 
-    // Return the successful validation response
-    const successResponse = {
-      success: true,
-      message: 'Verification successful!',
-      data,
-    }
-    return c.json(successResponse, 200)
+    return c.json(
+      {
+        success: true,
+        message: 'Verification successful!',
+        data,
+      },
+      200,
+    )
   } catch (error) {
     console.error('Verification error:', error)
     return c.json({ success: false, error: 'Internal server error' }, 500)
   }
 })
 
-app.on(['POST', 'GET'], '/api/auth/*', (c) => {
-  return auth.handler(c.req.raw)
+app.get('/api/auth/get-session', async (c) => {
+  const cached = getCachedSession(c.req.raw.headers)
+  if (cached !== undefined) {
+    c.header('Cache-Control', 'no-store')
+    return c.json(cached, 200)
+  }
+  const res = await auth.handler(c.req.raw)
+  if (res.status === 200) {
+    const cloned = res.clone()
+    const body = await cloned.json().catch(() => null)
+    if (body?.user && body?.session) {
+      setCachedSession(c.req.raw.headers, body)
+    }
+  }
+  return res
 })
 
-app.use(
-  pinoLogger({
-    pino: pino(
-      {
-        level: env.LOG_LEVEL,
-      },
-      env.NODE_ENV === 'production'
-        ? undefined
-        : pretty({ translateTime: 'SYS:dd-mm-yyyy HH:MM:ss' }),
-    ),
-    http: {
-      reqId: () => crypto.randomUUID(),
-    },
-  }),
-)
+app.on(['POST', 'GET'], '/api/auth/*', async (c) => {
+  const res = await auth.handler(c.req.raw)
+  if (c.req.method !== 'GET') {
+    clearSessionCache()
+  }
+  return res
+})
+
+app.use('/api/*', apiLogger)
 
 app.use(
   '/api/*',
   rateLimiter<AuthType>({
-    windowMs: 3 * 60 * 1000, // 3 minutes
+    windowMs: 3 * 60 * 1000,
     limit: 300,
-    standardHeaders: 'draft-7', // draft-6: `RateLimit-*` headers; draft-7: combined `RateLimit` header
+    standardHeaders: 'draft-7',
     message: { message: 'Too many requests, please try again later.' },
     keyGenerator: (c) => {
-      const user = c.get('user')
+      const currentUser = c.get('user')
 
-      // Anonymous callers (public feedback form) are keyed by client IP
-      // instead of being rejected, so public routes stay rate-limited
-      // but usable without a session.
-      if (!user) {
+      if (!currentUser) {
         return (
           c.req.header('cf-connecting-ip') ??
           c.req.header('x-forwarded-for')?.split(',')[0] ??
@@ -174,9 +236,8 @@ app.use(
         )
       }
 
-      return user.id
-    }, // Method to generate custom identifiers for clients.
-    // store: ... , // Redis, MemoryStore, etc. See below.
+      return currentUser.id
+    },
   }),
 )
 
@@ -188,17 +249,10 @@ export const apiRoutes = app
   .route('/notifications', notificationsRoutes)
   .route('/payments', paymentRoutes)
 
-// Server static files
-app.use('*', serveStatic({ root: './webpage' }))
+app.get('*', (c) => {
+  return renderSpaHtml(c.req.path, c.req.raw.headers, staticAssets)
+})
 
-// Missing build assets must 404, not fall back to index.html: the SPA
-// fallback answers HTML under /assets/* and an edge cache can pin
-// HTML-as-JS on a hashed chunk URL for hours (seen 2026-11-15).
-app.get('/assets/*', (c) => c.notFound())
-
-app.use('*', serveStatic({ path: './webpage/index.html' }))
-
-//sequalize
 const sequelize = new Sequelize({
   dialect: PostgresDialect,
   ...pgConfig,
@@ -226,6 +280,7 @@ const sequelize = new Sequelize({
 
 try {
   await sequelize.authenticate()
+  await ensureIndexes()
   console.log('Connection has been established successfully.')
 } catch (error) {
   console.error('Unable to connect to the database:', error)

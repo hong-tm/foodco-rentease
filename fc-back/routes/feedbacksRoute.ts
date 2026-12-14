@@ -4,6 +4,7 @@ import { z } from 'zod/v4'
 
 import { Feedback as FeedbackTable } from '../db/userModel.js'
 import type { AuthType } from '../lib/auth.js'
+import { queryFeedbacks } from '../lib/queries.js'
 import {
   createFeedbackSchema,
   restoreFeedbackSchema,
@@ -13,14 +14,10 @@ import { adminVerify } from '../lib/verifyuser.js'
 
 export const feedbacksRoute = new Hono<AuthType>()
   .get('/', adminVerify(), async (c) => {
-    const feedbacks = await FeedbackTable.findAll({
-      order: [['createdAt', 'DESC']],
-    })
-
+    const feedbacks = await queryFeedbacks()
     if (!feedbacks) {
       return c.json({ message: 'Feedbacks not found!' }, 404)
     }
-
     return c.json({ feedback: feedbacks }, 200)
   })
   .post(
