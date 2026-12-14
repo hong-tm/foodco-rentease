@@ -1,27 +1,12 @@
-import { useEffect, useState } from 'react'
-import { useSession } from '@/api/adminApi'
-import { useNavigate } from '@tanstack/react-router'
-import { MoonIcon, SearchIcon } from 'lucide-react'
+import { Suspense, lazy, useEffect, useState } from 'react'
+import { SearchIcon } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
-import {
-  CommandDialog,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from '@/components/ui/command'
-import { useTheme } from '@/components/theme-provider'
 
-import { navByRole, type AppPath, type Role } from './nav-data'
+const CommandMenuDialog = lazy(() => import('./command-menu-dialog'))
 
-/** Quick access: every destination for the current role, from the keyboard. */
 export function CommandMenu() {
   const [open, setOpen] = useState(false)
-  const navigate = useNavigate()
-  const { data: session } = useSession()
-  const { theme, setTheme } = useTheme()
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -33,13 +18,6 @@ export function CommandMenu() {
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [])
-
-  const nav =
-    navByRole[(session?.user?.role as Role) ?? 'user'] ?? navByRole.user
-  const go = (url: AppPath) => {
-    setOpen(false)
-    navigate({ to: url })
-  }
 
   return (
     <>
@@ -55,69 +33,11 @@ export function CommandMenu() {
           Ctrl K
         </kbd>
       </Button>
-      <CommandDialog
-        open={open}
-        onOpenChange={setOpen}
-        title="Quick access"
-        description="Jump to any page"
-      >
-        <CommandInput placeholder="Jump to a page..." />
-        <CommandList>
-          <CommandEmpty>No matching page.</CommandEmpty>
-          <CommandGroup heading="Quick access">
-            {nav.quick.map((item) => (
-              <CommandItem
-                key={`quick-${item.title}`}
-                value={`quick ${item.title}`}
-                onSelect={() => go(item.url)}
-              >
-                <item.icon />
-                {item.title}
-              </CommandItem>
-            ))}
-          </CommandGroup>
-          {nav.main.map((section) => (
-            <CommandGroup key={section.title} heading={section.title}>
-              {section.items.map((item) => (
-                <CommandItem
-                  key={item.url}
-                  value={`${section.title} ${item.title}`}
-                  onSelect={() => go(item.url)}
-                >
-                  <item.icon />
-                  {item.title}
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          ))}
-          {nav.secondary.length > 0 && (
-            <CommandGroup heading="More">
-              {nav.secondary.map((item) => (
-                <CommandItem
-                  key={item.url}
-                  value={`more ${item.title}`}
-                  onSelect={() => go(item.url)}
-                >
-                  <item.icon />
-                  {item.title}
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          )}
-          <CommandGroup heading="Appearance">
-            <CommandItem
-              value="toggle theme dark light"
-              onSelect={() => {
-                setTheme(theme === 'light' ? 'dark' : 'light')
-                setOpen(false)
-              }}
-            >
-              <MoonIcon />
-              Toggle light and dark
-            </CommandItem>
-          </CommandGroup>
-        </CommandList>
-      </CommandDialog>
+      {open ? (
+        <Suspense fallback={null}>
+          <CommandMenuDialog open={open} onOpenChange={setOpen} />
+        </Suspense>
+      ) : null}
     </>
   )
 }
