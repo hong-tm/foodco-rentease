@@ -6,6 +6,7 @@ import {
   user as UserTable,
 } from '../db/userModel.js'
 import env from '../env.js'
+import { invalidateUserSessions } from './sessionCache.js'
 
 const stripeApi = env.STRIPE_API_URL ? new URL(env.STRIPE_API_URL) : null
 
@@ -72,7 +73,12 @@ export async function settle(
   }
 
   const { isNew, refusal, stale } = await record(intent, paidAt)
-  if (!refusal) return { isNew }
+  if (!refusal) {
+    if (isNew && !intent.metadata.billId && intent.metadata.userId) {
+      invalidateUserSessions(intent.metadata.userId)
+    }
+    return { isNew }
+  }
   if (stale || unattended) throw new PaymentNeedsReview(refusal)
   await refund(intent)
   throw new PaymentRefused(`${refusal} Your payment is being refunded.`, 409)

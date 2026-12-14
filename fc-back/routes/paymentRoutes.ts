@@ -11,6 +11,7 @@ import {
 } from '../db/userModel.js'
 import env from '../env.js'
 import type { AuthType } from '../lib/auth.js'
+import { queryPayments } from '../lib/queries.js'
 import {
   PaymentNeedsReview,
   PaymentRefused,
@@ -32,11 +33,7 @@ import {
 } from '../lib/verifyuser.js'
 
 const findPayments = (where?: { userId: string }) =>
-  PaymentTable.findAll({
-    where,
-    order: [['paymentDate', 'DESC']],
-    include: ['paymentUser'],
-  })
+  queryPayments(where?.userId)
 
 function logFailure(
   c: { var: Pick<AuthType['Variables'], 'logger'> },

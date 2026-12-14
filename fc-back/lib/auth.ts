@@ -7,17 +7,16 @@ import {
   openAPI,
 } from 'better-auth/plugins'
 import type { PinoLogger } from 'hono-pino'
-import { Pool } from 'pg'
 
 import { sendEmail } from '../action/email/email.js'
-import { pgConfig } from '../db/pgConfig.js'
+import { pgPool } from '../db/pgPool.js'
 import env, { allowedOrigins } from '../env.js'
 import { ac, admin, rental, user } from './permissions.js'
 
 export const auth = betterAuth({
   baseURL: env.BETTER_AUTH_URL,
   secret: env.BETTER_AUTH_SECRET,
-  database: new Pool({ ...pgConfig, max: 10 }),
+  database: pgPool,
   user: {
     additionalFields: {
       phone: {
