@@ -4,11 +4,14 @@ import {
   type Feedback,
 } from '@/api/feedbackApi'
 import {
+  notificationsQueryKey,
   updateAppointmentStatus,
   type NotificationAttributes,
 } from '@/api/notificationApi'
 import { feedbackCollection, notificationsCollection } from '@/db/collections'
 import { createPacedMutations, queueStrategy } from '@tanstack/react-db'
+
+import { queryClient } from '@/lib/query-client'
 
 export type AppointmentDecision = boolean | null
 
@@ -20,6 +23,15 @@ export const decideAppointment = createPacedMutations<
     notificationsCollection.update(id, (draft) => {
       draft.notificationRead = decision
     })
+    queryClient.setQueryData<NotificationAttributes[]>(
+      notificationsQueryKey.notifications(),
+      (rows) =>
+        rows?.map((row) =>
+          row.notificationId === id
+            ? { ...row, notificationRead: decision }
+            : row,
+        ),
+    )
   },
   mutationFn: async ({ transaction }) => {
     const rows = transaction.mutations.map((mutation) => mutation.modified)
@@ -33,6 +45,14 @@ export const decideAppointment = createPacedMutations<
     await notificationsCollection.utils.writeBatch(() => {
       for (const row of rows) notificationsCollection.utils.writeUpdate(row)
     })
+    queryClient.setQueryData<NotificationAttributes[]>(
+      notificationsQueryKey.notifications(),
+      (existing) => {
+        if (!existing) return existing
+        const updates = new Map(rows.map((r) => [r.notificationId, r]))
+        return existing.map((row) => updates.get(row.notificationId) ?? row)
+      },
+    )
   },
   strategy: queueStrategy(),
 })

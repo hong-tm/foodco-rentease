@@ -1,12 +1,11 @@
-import {
+import type {
   createFeedbackSchema,
   restoreFeedbackSchema,
 } from '@server/lib/sharedType'
 import { queryOptions } from '@tanstack/react-query'
-import { z } from 'zod/v4'
+import type { z } from 'zod/v4'
 
 import { api } from '@/lib/api'
-import { authClient } from '@/lib/auth-client'
 
 export type Feedback = {
   id: number
@@ -29,18 +28,7 @@ export type FeedbackHappinessResponse = {
 }
 
 export async function getAllFeedback(): Promise<Feedback[]> {
-  const session = await authClient.getSession()
-
-  const token = session?.data?.session?.token
-  if (!token) throw new Error('No token found')
-
-  const res = await api.feedbacks['$get']({
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-      credentials: 'include',
-    },
-  })
+  const res = await api.feedbacks['$get']()
 
   if (!res.ok) {
     const data = await res.json()

@@ -1,7 +1,15 @@
 import { QueryClient } from '@tanstack/react-query'
 
-// Single shared QueryClient: main.tsx provides it to <QueryClientProvider>,
-// TanStack DB collections read and write the same cache through it.
+type BootstrapPayload = {
+  queries?: Array<{ key: unknown[]; data: unknown }>
+}
+
+declare global {
+  interface Window {
+    __FOODCO_BOOTSTRAP__?: BootstrapPayload
+  }
+}
+
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -10,3 +18,11 @@ export const queryClient = new QueryClient({
     },
   },
 })
+
+if (typeof window !== 'undefined' && window.__FOODCO_BOOTSTRAP__?.queries) {
+  const updatedAt = Date.now()
+  for (const entry of window.__FOODCO_BOOTSTRAP__.queries) {
+    queryClient.setQueryData(entry.key, entry.data, { updatedAt })
+  }
+  delete window.__FOODCO_BOOTSTRAP__
+}

@@ -25,16 +25,9 @@ export function adminVerify() {
     }
 
     if (user.role !== 'admin') {
-      console.error(
-        `AdminVerify - User ${user.id} is not an admin (role: ${user.role})`,
-      )
       return c.json({ error: 'You are not an Admin!' }, 403)
     }
 
-    console.log(
-      'AdminVerify - Admin verification successful for user:',
-      user.id,
-    )
     await next()
   })
 }
