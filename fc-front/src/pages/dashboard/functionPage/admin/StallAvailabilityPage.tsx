@@ -146,6 +146,10 @@ export function StallAvailabilityPage() {
     .filter((stall) => !stall.rentStatus)
     .map((stall) => stall.stallNumber)
     .sort((a, b) => a - b)
+  const firstFree =
+    [...stalls]
+      .sort((a, b) => a.stallNumber - b.stallNumber)
+      .find((stall) => !stall.rentStatus) ?? null
 
   const tiers = new Map<
     string,
@@ -177,12 +181,20 @@ export function StallAvailabilityPage() {
             >
               Stall appointments
             </Button>
+          ) : firstFree ? (
+            <Button className="max-md:h-11" onClick={() => setOpen(firstFree)}>
+              Apply for a stall
+            </Button>
           ) : null
         }
       >
         {data
           ? freeNumbers.length
-            ? `${freeNumbers.length} of ${stalls.length} stalls are free: ${joinList(freeNumbers)}.${isAdmin ? ` ${counts.followup} lease${counts.followup === 1 ? ' needs' : 's need'} follow-up.` : ''}`
+            ? `${freeNumbers.length} of ${stalls.length} stalls are free: ${joinList(freeNumbers)}.${
+                isAdmin
+                  ? ` ${counts.followup} lease${counts.followup === 1 ? ' needs' : 's need'} follow-up.`
+                  : ' Select a stall to apply.'
+              }`
             : `All ${stalls.length} stalls are let.`
           : 'Loading the food court.'}
       </PageHeader>

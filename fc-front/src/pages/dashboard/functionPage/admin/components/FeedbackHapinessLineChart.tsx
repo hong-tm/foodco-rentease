@@ -2,6 +2,7 @@ import { getAllFeedbackQueryOptions } from '@/api/feedbackApi'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 
+import { countLabel } from '@/lib/format'
 import { ratingColor } from '@/lib/rating'
 import { cn } from '@/lib/utils'
 
@@ -97,8 +98,8 @@ export default function FeedbackHapinessLineChart({
           <p className="type-meta text-muted-foreground flex justify-between gap-3">
             <span>
               {rows.length > shown.length
-                ? `Lowest ${shown.length} of ${rows.length} stalls`
-                : `${rows.length} stalls`}
+                ? `Lowest ${shown.length} of ${countLabel(rows.length, 'stall')}`
+                : countLabel(rows.length, 'stall')}
             </span>
             <Button variant="quiet" render={<Link to="/dashboard/feedback" />}>
               Read feedback

@@ -251,7 +251,9 @@ export default function StallUtilitiesPaymentTable() {
                     colSpan={8}
                     className="type-body text-muted-foreground py-8 text-center"
                   >
-                    No bills match these filters.
+                    {utilityPayments.length === 0
+                      ? 'No bills yet.'
+                      : 'No bills match these filters.'}
                   </TableCell>
                 </TableRow>
               ) : null}
