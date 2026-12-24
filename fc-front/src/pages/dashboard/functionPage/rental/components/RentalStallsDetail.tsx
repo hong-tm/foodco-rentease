@@ -1,161 +1,147 @@
-import { useSession } from '@/api/adminApi'
-import { fetchStallCurrentQueryOptions } from '@/api/stallApi'
-import type { StallUserAttributes } from '@server/db/userModel'
-import { useQuery } from '@tanstack/react-query'
+import type { GetStallCurrentResponse } from '@/api/stallApi'
+import { Link } from '@tanstack/react-router'
 
-import { formatDay } from '@/lib/format'
+import { formatDate, formatRM, formatSize } from '@/lib/format'
+import { leaseTone, stallLabel, timeLeftLabel } from '@/lib/stall-lease'
+import { cn } from '@/lib/utils'
 
-import { Skeleton } from '@/components/ui/skeleton'
+import { Button } from '@/components/ui/button'
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
-import { rm } from '@/components/dashboard/monthlyTotals'
+  Panel,
+  PanelEmpty,
+  PanelError,
+  PanelHeader,
+  PanelRowsSkeleton,
+} from '@/components/ui/panel'
 
-function toAmount(value?: string | number | null) {
-  const amount = typeof value === 'string' ? Number.parseFloat(value) : value
-  return amount !== undefined && amount !== null && Number.isFinite(amount)
-    ? amount
-    : 0
-}
+type LeasedStall = GetStallCurrentResponse['stalls'][number]
 
-export type RentalStallsDetailProps = {
-  stalls?: StallUserAttributes[]
-  isLoading?: boolean
-  error?: Error | null
+const rentalFee = (stall: LeasedStall) =>
+  Number(stall.stallTierNumber?.tierPrice ?? 0) * Number(stall.stallSize ?? 0)
+
+function LeaseRow({ stall }: { stall: LeasedStall }) {
+  const start = stall.startAt ? new Date(stall.startAt).getTime() : 0
+  const end = stall.endAt ? new Date(stall.endAt).getTime() : 0
+  const elapsed =
+    end > start
+      ? Math.min(1, Math.max(0, (Date.now() - start) / (end - start)))
+      : 1
+  const tone = leaseTone(stall.endAt)
+
+  return (
+    <li className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 px-4 py-3.5 md:grid-cols-[auto_minmax(0,1fr)_minmax(0,1.4fr)_8rem] md:px-5">
+      <span className="bg-muted type-section col-start-1 row-start-1 grid size-11 place-items-center overflow-hidden rounded-lg border tabular-nums">
+        {stall.stallImage ? (
+          <img
+            src={stall.stallImage}
+            alt=""
+            className="size-full object-cover"
+          />
+        ) : (
+          stall.stallNumber
+        )}
+      </span>
+      <div className="col-start-2 row-start-1 min-w-0">
+        <p className="type-body truncate font-medium">{stallLabel(stall)}</p>
+        <p className="type-meta text-muted-foreground truncate">
+          Stall {stall.stallNumber} · {formatSize(stall.stallSize)}
+          {stall.stallTierNumber?.tierName
+            ? ` · ${stall.stallTierNumber.tierName}`
+            : ''}
+        </p>
+      </div>
+      <div className="col-span-full row-start-2 flex min-w-0 flex-col gap-1.5 md:col-span-1 md:col-start-3 md:row-start-1">
+        <div
+          role="meter"
+          aria-label={`Lease on stall ${stall.stallNumber}`}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(elapsed * 100)}
+          aria-valuetext={timeLeftLabel(stall.endAt)}
+          className="bg-muted h-1.5 overflow-hidden rounded-full"
+        >
+          <div
+            className={cn(
+              'h-full rounded-full',
+              tone === 'negative' ? 'bg-negative-ink' : 'bg-primary',
+            )}
+            style={{ width: `${elapsed * 100}%` }}
+          />
+        </div>
+        <p className="type-meta text-muted-foreground flex justify-between gap-3">
+          <span>{stall.startAt ? formatDate(stall.startAt) : null}</span>
+          <span
+            className={cn(
+              tone === 'negative' && 'text-negative-ink font-medium',
+              tone === 'warning' && 'text-warning-ink font-medium',
+            )}
+          >
+            {timeLeftLabel(stall.endAt)}
+            {stall.endAt ? ` · ${formatDate(stall.endAt)}` : null}
+          </span>
+        </p>
+      </div>
+      <div className="col-start-3 row-start-1 text-right md:col-start-4">
+        <p className="type-body font-medium tabular-nums">
+          {formatRM(rentalFee(stall))}
+        </p>
+        <p className="type-meta text-muted-foreground">rental fee</p>
+      </div>
+    </li>
+  )
 }
 
 export default function RentalStallsDetail({
-  stalls: propStalls,
-  isLoading: propIsLoading,
-  error: propError,
-}: RentalStallsDetailProps = {}) {
-  const { data: session } = useSession()
-  const userId = session?.user?.id
-
-  const {
-    data,
-    isLoading: queryIsLoading,
-    error: queryError,
-  } = useQuery({
-    ...fetchStallCurrentQueryOptions(userId || ''),
-    enabled: propStalls === undefined && Boolean(userId),
-  })
-
-  const isLoading = propIsLoading ?? queryIsLoading
-  const error = propError ?? queryError
-  const stalls = propStalls ?? data?.stalls ?? []
+  stalls,
+  isLoading,
+  error,
+  onRetry,
+}: {
+  stalls: LeasedStall[]
+  isLoading: boolean
+  error: boolean
+  onRetry: () => void
+}) {
+  const total = stalls.reduce((sum, stall) => sum + rentalFee(stall), 0)
 
   return (
-    <section aria-label="Stalls" className="flex flex-col gap-3">
-      <h2 className="type-section-title">Stalls</h2>
-
+    <Panel className="gap-0 pb-0 md:pb-0">
+      <PanelHeader
+        className="pb-3"
+        title="Leases"
+        meta={
+          stalls.length > 0
+            ? `${stalls.length} stall${stalls.length === 1 ? '' : 's'} · ${formatRM(total)} in rental fees · ends soonest first`
+            : undefined
+        }
+      />
       {isLoading ? (
-        <div role="status" aria-busy="true" className="flex flex-col gap-2">
-          <span className="sr-only">Loading stalls…</span>
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-12 w-full" />
-          <Skeleton className="h-12 w-full" />
+        <div className="pb-4 md:pb-5">
+          <PanelRowsSkeleton rows={3} />
         </div>
       ) : error ? (
-        <p className="text-muted-foreground text-sm">
-          Stall details could not be loaded.
-        </p>
+        <div className="pb-4 md:pb-5">
+          <PanelError what="your stalls" onRetry={onRetry} />
+        </div>
       ) : stalls.length === 0 ? (
-        <p className="text-muted-foreground text-sm">
-          No stall is registered under your account yet.
-        </p>
+        <div className="pb-4 md:pb-5">
+          <PanelEmpty>
+            You hold no stalls.{' '}
+            <Button
+              variant="quiet"
+              render={<Link to="/dashboard/stall-availability" />}
+            >
+              See free stalls
+            </Button>
+          </PanelEmpty>
+        </div>
       ) : (
-        <>
-          <ul className="divide-border border-border bg-card divide-y rounded-xl border md:hidden">
-            {stalls.map((stall) => {
-              const monthlyRent =
-                toAmount(stall.stallTierNumber?.tierPrice) *
-                toAmount(stall.stallSize)
-              return (
-                <li
-                  key={stall.stallNumber}
-                  className="flex flex-col gap-1 px-4 py-3"
-                >
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="min-w-0 truncate text-sm font-medium">
-                      Stall {stall.stallNumber}
-                      {stall.stallName ? ` · ${stall.stallName}` : ''}
-                    </span>
-                    <span className="text-sm font-medium whitespace-nowrap tabular-nums">
-                      RM {rm(monthlyRent)}
-                    </span>
-                  </div>
-                  <p className="text-muted-foreground text-xs tabular-nums">
-                    {stall.stallTierNumber?.tierName ?? 'No tier'} ·{' '}
-                    {toAmount(stall.stallSize)} m² · {formatDay(stall.startAt)}{' '}
-                    – {formatDay(stall.endAt)}
-                  </p>
-                </li>
-              )
-            })}
-          </ul>
-          <div className="overflow-x-auto max-md:hidden">
-            <Table>
-              <TableHeader>
-                <TableRow className="border-border border-b hover:bg-transparent">
-                  <TableHead className="type-label text-muted-foreground">
-                    Stall
-                  </TableHead>
-                  <TableHead className="type-label text-muted-foreground">
-                    Tier · Size
-                  </TableHead>
-                  <TableHead className="type-label text-muted-foreground text-right">
-                    Monthly Rent
-                  </TableHead>
-                  <TableHead className="type-label text-muted-foreground text-right">
-                    Lease Period
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {stalls.map((stall) => {
-                  const tierPrice = toAmount(stall.stallTierNumber?.tierPrice)
-                  const size = toAmount(stall.stallSize)
-                  const monthlyRent = tierPrice * size
-                  const start = formatDay(stall.startAt) ?? 'no start date'
-                  const end = formatDay(stall.endAt) ?? 'no end date'
-                  return (
-                    <TableRow key={stall.stallNumber} className="border-border">
-                      <TableCell className="py-3">
-                        <div className="flex flex-col">
-                          <span className="text-foreground font-medium">
-                            Stall {stall.stallNumber}
-                          </span>
-                          {stall.stallName ? (
-                            <span className="text-muted-foreground text-xs">
-                              {stall.stallName}
-                            </span>
-                          ) : null}
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-muted-foreground py-3 text-sm tabular-nums">
-                        {stall.stallTierNumber?.tierName ?? 'No tier'} · {size}{' '}
-                        m²
-                      </TableCell>
-                      <TableCell className="py-3 text-right text-sm font-medium tabular-nums">
-                        RM {rm(monthlyRent)}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground py-3 text-right text-sm whitespace-nowrap tabular-nums">
-                        {start} – {end}
-                      </TableCell>
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
-          </div>
-        </>
+        <ul className="-mx-4 divide-y border-t md:-mx-5">
+          {stalls.map((stall) => (
+            <LeaseRow key={stall.stallNumber} stall={stall} />
+          ))}
+        </ul>
       )}
-    </section>
+    </Panel>
   )
 }

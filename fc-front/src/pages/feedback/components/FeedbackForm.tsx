@@ -1,7 +1,8 @@
-import { createFeedback } from '@/api/feedbackApi'
+import { useState } from 'react'
+import { createFeedback, feedbacksQueryKey } from '@/api/feedbackApi'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { createFeedbackSchema } from '@server/lib/sharedType'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   AngryIcon,
   FrownIcon,
@@ -9,8 +10,7 @@ import {
   Loader2Icon,
   SmileIcon,
 } from 'lucide-react'
-import { useForm, useWatch } from 'react-hook-form'
-import { toast } from 'sonner'
+import { useForm } from 'react-hook-form'
 import { z } from 'zod/v4'
 
 import { cn } from '@/lib/utils'
@@ -25,19 +25,24 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Textarea } from '@/components/ui/textarea'
+import { toast } from '@/components/ui/toast'
 
 import { StallCombobox } from '../../dashboard/components/StallCombobox'
 
-const MESSAGE_LIMIT = 255
+const feedback = [
+  { happiness: 4, emoji: <LaughIcon size={16} className="stroke-inherit" /> },
+  { happiness: 3, emoji: <SmileIcon size={16} className="stroke-inherit" /> },
+  { happiness: 2, emoji: <FrownIcon size={16} className="stroke-inherit" /> },
+  { happiness: 1, emoji: <AngryIcon size={16} className="stroke-inherit" /> },
+]
 
-const RATINGS = [
-  { value: 4, label: 'Very happy', Icon: LaughIcon },
-  { value: 3, label: 'Happy', Icon: SmileIcon },
-  { value: 2, label: 'Unhappy', Icon: FrownIcon },
-  { value: 1, label: 'Very unhappy', Icon: AngryIcon },
-] as const
-
-export const FeedbackForm = ({ onClose }: { onClose: () => void }) => {
+export const FeedbackForm = ({
+  onClose,
+  className,
+}: {
+  onClose: () => void
+  className?: string
+}) => {
   const form = useForm<z.infer<typeof createFeedbackSchema>>({
     resolver: zodResolver(createFeedbackSchema),
     defaultValues: {
@@ -47,78 +52,100 @@ export const FeedbackForm = ({ onClose }: { onClose: () => void }) => {
     },
   })
 
+  const [pending, setPending] = useState(false)
+  const [happiness, setHappiness] = useState<null | number>(null)
+
+  const queryClient = useQueryClient()
+
   const mutation = useMutation({
     mutationFn: createFeedback,
     onSuccess: () => {
       toast.success('Feedback submitted successfully')
+      queryClient.invalidateQueries({ queryKey: feedbacksQueryKey.all })
       onClose()
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Feedback could not be submitted')
+      toast.error(error?.message || 'Failed to submit feedback')
     },
+    onSettled: () => setPending(false),
   })
 
-  const message =
-    useWatch({ control: form.control, name: 'feedbackContent' }) ?? ''
-
   async function onSubmit(values: z.infer<typeof createFeedbackSchema>) {
-    await mutation.mutateAsync(values).catch(() => undefined)
+    setPending(true)
+    mutation.mutate(values)
   }
 
   return (
-    <div className="w-full px-4 pb-4 md:px-0 md:pb-0">
+    <div className={cn('flex w-full flex-col px-12 md:px-0', className)}>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>
-          <div className="grid gap-5">
+          <div className="grid gap-4">
+            {/* Happiness emoji */}
             <FormField
               control={form.control}
               name="happiness"
               render={({ field }) => (
-                <FormItem className="gap-2">
-                  <fieldset>
-                    <legend className="mb-2 text-sm font-medium">
-                      How was your visit?
-                    </legend>
-                    <div className="grid grid-cols-4 gap-2">
-                      {RATINGS.map(({ value, label, Icon }) => (
-                        <label key={value} className="cursor-pointer">
-                          <input
-                            type="radio"
-                            name="happiness"
-                            value={value}
-                            checked={field.value === value}
-                            onChange={() => field.onChange(value)}
-                            onBlur={field.onBlur}
-                            className="peer sr-only"
-                          />
-                          <span
+                <FormItem className="grid gap-1">
+                  <FormLabel
+                    htmlFor="happiness"
+                    className="select-none"
+                  ></FormLabel>
+                  <FormControl>
+                    <span className="flex h-12 items-center justify-center gap-3">
+                      <div className="flex items-center gap-4 text-neutral-400">
+                        {feedback.map((e) => (
+                          <Button
+                            type="button"
+                            onClick={() => {
+                              const newHappiness =
+                                e.happiness === happiness ? null : e.happiness
+                              setHappiness(newHappiness) // Update local state
+                              field.onChange(newHappiness) // Sync with react-hook-form
+                            }}
+                            variant="ghost"
                             className={cn(
-                              'flex flex-col items-center gap-1.5 rounded-lg border p-3 transition-colors',
-                              'border-border text-muted-foreground hover:bg-muted/40',
-                              'peer-checked:border-foreground peer-checked:bg-muted peer-checked:text-foreground',
-                              'peer-focus-visible:ring-ring/50 peer-focus-visible:ring-2',
+                              happiness === e.happiness
+                                ? e.happiness === 4
+                                  ? 'bg-positive-soft stroke-positive-ink hover:scale-125'
+                                  : e.happiness === 3
+                                    ? 'bg-muted stroke-foreground hover:scale-125'
+                                    : e.happiness === 2
+                                      ? 'bg-warning-soft stroke-warning-ink hover:scale-125'
+                                      : 'bg-negative-soft stroke-negative-ink hover:scale-125'
+                                : 'stroke-muted-foreground',
+                              'flex h-8 w-8 items-center justify-center rounded-full transition-all',
+                              happiness === e.happiness
+                                ? ''
+                                : e.happiness === 4
+                                  ? 'hover:bg-positive-soft hover:stroke-positive-ink hover:scale-125'
+                                  : e.happiness === 3
+                                    ? 'hover:bg-muted hover:stroke-foreground hover:scale-125'
+                                    : e.happiness === 2
+                                      ? 'hover:bg-warning-soft hover:stroke-warning-ink hover:scale-125'
+                                      : 'hover:bg-negative-soft hover:stroke-negative-ink hover:scale-125',
                             )}
+                            key={e.happiness}
                           >
-                            <Icon className="size-5" aria-hidden="true" />
-                            <span className="text-center text-xs leading-tight">
-                              {label}
-                            </span>
-                          </span>
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
+                            {e.emoji}
+                          </Button>
+                        ))}
+                      </div>
+                    </span>
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
 
+            {/* Stall combobox */}
             <FormField
               control={form.control}
               name="stall"
               render={({ field }) => (
-                <FormItem className="gap-2">
-                  <FormLabel htmlFor="stall">Stall</FormLabel>
+                <FormItem className="grid gap-2">
+                  <FormLabel htmlFor="stall" className="select-none">
+                    Stall
+                  </FormLabel>
                   <FormControl>
                     <StallCombobox
                       value={field.value}
@@ -130,43 +157,35 @@ export const FeedbackForm = ({ onClose }: { onClose: () => void }) => {
               )}
             />
 
+            {/* Feedback content */}
             <FormField
               control={form.control}
               name="feedbackContent"
               render={({ field }) => (
-                <FormItem className="gap-2">
-                  <FormLabel htmlFor="feedbackContent">Message</FormLabel>
+                <FormItem className="grid gap-2">
+                  <FormLabel htmlFor="feedbackContent" className="select-none">
+                    Message
+                  </FormLabel>
                   <FormControl>
                     <Textarea
-                      placeholder="What happened at this stall?"
-                      autoComplete="off"
-                      rows={4}
-                      maxLength={MESSAGE_LIMIT}
+                      placeholder="This is awesoooome"
+                      autoComplete="feedbackContent"
                       {...field}
                     />
                   </FormControl>
-                  <div className="flex items-start justify-between gap-3">
-                    <FormMessage />
-                    <span className="text-muted-foreground ml-auto text-xs tabular-nums">
-                      {message.length}/{MESSAGE_LIMIT}
-                    </span>
-                  </div>
+                  <FormMessage />
                 </FormItem>
               )}
             />
 
-            <Button
-              type="submit"
-              disabled={mutation.isPending}
-              className="w-full"
-            >
-              {mutation.isPending ? (
+            <Button disabled={pending} type="submit" className="mb-3 w-full">
+              {pending ? (
                 <>
-                  Sending
-                  <Loader2Icon className="size-4 animate-spin" />
+                  Submit
+                  <Loader2Icon className="mr-2 h-4 w-4 animate-spin" />
                 </>
               ) : (
-                'Send feedback'
+                'Submit'
               )}
             </Button>
           </div>

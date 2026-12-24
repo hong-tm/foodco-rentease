@@ -5,14 +5,16 @@
 # Rollback: /www/wwwroot/foodco.nullsoul.com/{webpage,dist}.bak-<stamp>
 set -euo pipefail
 
-SSH="ssh -i ~/.ssh/omo_key -o IdentitiesOnly=yes -o ConnectTimeout=15"
-HOST=root@2a13:a5c7:2000:100::103
+# Host, user and key live in the ~/.ssh/config alias, not in this public repo.
+SSH="ssh"
+HOST=${FOODCO_PROD_HOST:-foodco-prod}
 REMOTE_DIR=/www/wwwroot/foodco.nullsoul.com
 STAMP=$(date +%Y%m%d-%H%M%S)
 
 echo '--- build ---'
-pnpm -C fc-front build
-pnpm -C fc-back build
+# Tag both bundles with the shipped commit so Sentry groups errors per release.
+VITE_SENTRY_RELEASE="$(git rev-parse --short HEAD)" pnpm -C fc-front build
+SENTRY_RELEASE="$(git rev-parse --short HEAD)" pnpm -C fc-back build
 LOCAL_MD5=$(md5sum fc-back/webpage/index.html | awk '{print $1}')
 echo "local  md5: $LOCAL_MD5"
 

@@ -11,6 +11,8 @@ import { z } from 'zod/v4'
 
 import { api } from '@/lib/api'
 
+export type { NotificationAttributes }
+
 export type NotificationResponse = {
   notification: NotificationAttributes[] // Assuming your feedback array is of type 'Feedback'
   userId: UserAttributes[]
@@ -39,7 +41,7 @@ export async function updateAppointmentStatus(
   })
   if (!res.ok) {
     const data = await res.json()
-    throw new Error(data.message)
+    throw new Error('message' in data ? data.message : data.error)
   }
 
   const data = await res.json()
@@ -51,7 +53,7 @@ export async function fetchNotifications() {
 
   if (!res.ok) {
     const data = await res.json()
-    throw new Error(data.message)
+    throw new Error('message' in data ? data.message : data.error)
   }
 
   const data = await res.json()

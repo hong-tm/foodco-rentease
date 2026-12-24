@@ -37,7 +37,7 @@ export function ResponsiveSheetDialog({
 
   if (isMobile) {
     return (
-      <Drawer open={isOpen} onOpenChange={setIsOpen} autoFocus>
+      <Drawer open={isOpen} onOpenChange={setIsOpen}>
         <DrawerContent>
           <DrawerHeader>
             <DrawerTitle>{title}</DrawerTitle>
@@ -45,12 +45,12 @@ export function ResponsiveSheetDialog({
               <DrawerDescription>{description}</DrawerDescription>
             )}
           </DrawerHeader>
-          <div className="grid min-w-0 flex-1 auto-rows-min gap-6 max-h-sheet overflow-y-auto overflow-x-hidden px-4">
+          <div className="grid flex-1 auto-rows-min gap-6 overflow-y-auto px-4">
             {children}
           </div>
           <DrawerFooter className="pt-2">
-            <DrawerClose asChild>
-              <Button variant="ghost">Cancel</Button>
+            <DrawerClose render={<Button variant="ghost" />}>
+              Cancel
             </DrawerClose>
           </DrawerFooter>
         </DrawerContent>
@@ -60,12 +60,15 @@ export function ResponsiveSheetDialog({
 
   return (
     <Sheet open={isOpen} onOpenChange={setIsOpen}>
-      <SheetContent className="sm:max-w-lg">
+      <SheetContent
+        initialFocus="content"
+        className="overflow-y-auto sm:max-w-[525px]"
+      >
         <SheetHeader>
           <SheetTitle>{title}</SheetTitle>
           {description && <SheetDescription>{description}</SheetDescription>}
         </SheetHeader>
-        <div className="grid min-w-0 flex-1 auto-rows-min gap-6 overflow-x-hidden px-4">
+        <div className="grid flex-1 auto-rows-min gap-6 px-4 pb-4">
           {children}
         </div>
       </SheetContent>

@@ -1,5 +1,5 @@
 import React from 'react'
-import { NavLink, useLocation } from 'react-router-dom'
+import { Link, useLocation } from '@tanstack/react-router'
 
 import {
   Breadcrumb,
@@ -19,20 +19,21 @@ export default function Breadcrumbs() {
     'change-password': 'Change Password',
     feedback: 'Feedback',
     account: 'Account',
-    admin: 'Users',
-    'tenant-information': 'Tenant Information',
-    'stall-availability': 'Stall Availability',
-    'admin-dashboard': 'Admin Dashboard',
-    'user-appointment': 'User Appointment',
+    admin: 'Admin',
+    'tenant-information': 'Tenants',
+    'stall-availability': 'Stall availability',
+    'admin-dashboard': 'Overview',
+    'user-appointment': 'Appointments',
     'user-dashboard': 'User Dashboard',
-    'rental-dashboard': 'Rental Dashboard',
-    'admin-appointment': 'Stall Appointments',
-    'payment-success': 'Payment Success',
-    'admin-report': 'Payments',
-    'rental-report': 'Rental Report',
-    'user-report': 'Payment History',
-    'stall-payment': 'Stall Payment',
-    'stall-utilities': 'Stall Utilities',
+    'rental-dashboard': 'Your stalls',
+    'admin-appointment': 'Stall appointments',
+    'payment-success': 'Payment',
+    'send-feedback': 'Send feedback',
+    'admin-report': 'Financial report',
+    'rental-report': 'Payment records',
+    'user-report': 'Payment records',
+    'stall-payment': 'Utilities',
+    'stall-utilities': 'Utilities',
   }
 
   let currentLink = ''
@@ -45,12 +46,12 @@ export default function Breadcrumbs() {
 
     return (
       <React.Fragment key={crumb}>
-        <BreadcrumbItem className="hidden md:block">
+        <BreadcrumbItem className={isLast ? undefined : 'hidden md:block'}>
           {isLast ? (
             <BreadcrumbPage>{crumbName}</BreadcrumbPage>
           ) : (
-            <BreadcrumbLink asChild>
-              <NavLink to={currentLink}>{crumbName}</NavLink>
+            <BreadcrumbLink render={<Link to={currentLink} />}>
+              {crumbName}
             </BreadcrumbLink>
           )}
         </BreadcrumbItem>

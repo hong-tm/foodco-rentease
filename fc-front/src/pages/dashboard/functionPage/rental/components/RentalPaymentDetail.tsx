@@ -1,169 +1,170 @@
-import React from 'react'
-import { useSession } from '@/api/adminApi'
-import { getAllPaymentRecordsQueryOptions } from '@/api/paymentApi'
-import type { PaymentRecord } from '@server/lib/sharedType'
-import { useQuery } from '@tanstack/react-query'
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts'
-
+import { useState } from 'react'
+import type { PaymentRecord } from '@/api/paymentApi'
 import {
-  ChartContainer,
-  ChartLegend,
-  ChartLegendContent,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from '@/components/ui/chart'
+  ColumnChart,
+  type ColumnSeries,
+} from '@/pages/dashboard/functionPage/admin/components/ColumnChart'
+import { format, isSameMonth, startOfMonth, subMonths } from 'date-fns'
+
+import { formatRM } from '@/lib/format'
+import { cn } from '@/lib/utils'
+
+import { Panel, PanelError, PanelHeader } from '@/components/ui/panel'
+import { StatStrip } from '@/components/ui/panel-parts'
 import { Skeleton } from '@/components/ui/skeleton'
-import { ChartEmpty } from '@/components/dashboard/ChartEmpty'
-import {
-  monthSummary,
-  monthlyPaidTotals,
-  rm,
-} from '@/components/dashboard/monthlyTotals'
 
-const TYPES = ['rental', 'water', 'electric'] as const
+type PaymentKind = 'rental' | 'electric' | 'water'
 
-const chartConfig = {
-  rental: {
-    label: 'Rent',
-    color: 'var(--series-1)',
-  },
-  utilities: {
-    label: 'Utilities',
-    color: 'var(--series-2)',
-  },
-} satisfies ChartConfig
+const series: (ColumnSeries & { key: PaymentKind })[] = [
+  { key: 'rental', label: 'Rent', color: 'var(--chart-1)' },
+  { key: 'electric', label: 'Electric', color: 'var(--chart-3)' },
+  { key: 'water', label: 'Water', color: 'var(--chart-2)' },
+]
 
-export type RentalPaymentDetailProps = {
-  records?: PaymentRecord[]
-  isLoading?: boolean
+const sum = (records: PaymentRecord[]) =>
+  records.reduce((total, record) => total + Number(record.paymentAmount), 0)
+
+function SeriesToggle({
+  hidden,
+  onToggle,
+}: {
+  hidden: PaymentKind[]
+  onToggle: (key: PaymentKind) => void
+}) {
+  return (
+    <div
+      role="group"
+      aria-label="Show or hide a payment type"
+      className="flex flex-wrap gap-1"
+    >
+      {series.map((s) => {
+        const shown = !hidden.includes(s.key)
+        return (
+          <button
+            key={s.key}
+            type="button"
+            aria-pressed={shown}
+            onClick={() => onToggle(s.key)}
+            className={cn(
+              'type-meta hover:bg-accent focus-visible:ring-ring inline-flex h-11 items-center gap-1.5 rounded-md px-2.5 outline-none focus-visible:ring-2 md:h-8',
+              shown ? 'text-foreground' : 'text-muted-foreground line-through',
+            )}
+          >
+            <span
+              aria-hidden="true"
+              className="size-2.5 rounded-xs border-2"
+              style={{
+                borderColor: s.color,
+                background: shown ? s.color : 'transparent',
+              }}
+            />
+            {s.label}
+          </button>
+        )
+      })}
+    </div>
+  )
 }
 
 export default function RentalPaymentDetail({
-  records: propRecords,
-  isLoading: propIsLoading,
-}: RentalPaymentDetailProps = {}) {
-  const { data: session } = useSession()
-  const userId = session?.user?.id
+  payments,
+  due,
+  isLoading,
+  error,
+  onRetry,
+}: {
+  payments: PaymentRecord[]
+  due: { count: number; total: number }
+  isLoading: boolean
+  error: boolean
+  onRetry: () => void
+}) {
+  const [hidden, setHidden] = useState<PaymentKind[]>([])
+  const now = new Date()
+  const paid = payments.filter((payment) => payment.paymentStatus)
+  const paidIn = (month: Date) =>
+    paid.filter((payment) => isSameMonth(new Date(payment.paymentDate), month))
 
-  const { data: queryRecords, isLoading: queryIsLoading } = useQuery({
-    ...getAllPaymentRecordsQueryOptions,
-    enabled: propRecords === undefined,
-  })
-
-  const isLoading = propIsLoading ?? queryIsLoading
-
-  const userRecords = React.useMemo(() => {
-    if (propRecords) return propRecords
-    return (queryRecords ?? []).filter((record) => record.userId === userId)
-  }, [propRecords, queryRecords, userId])
-
-  const data = React.useMemo(
-    () =>
-      monthlyPaidTotals(userRecords, TYPES, 6).map((slot) => {
-        const utilities = slot.water + slot.electric
-        const total = slot.rental + utilities
-        return {
-          ...slot,
-          utilities,
-          total,
-        }
-      }),
-    [userRecords],
+  const months = Array.from({ length: 6 }, (_, i) =>
+    startOfMonth(subMonths(now, 5 - i)),
   )
+  const chart = months.map((month) => {
+    const inMonth = paidIn(month)
+    return {
+      label: format(month, 'MMM'),
+      ...Object.fromEntries(
+        series.map((s) => [
+          s.key,
+          sum(inMonth.filter((payment) => payment.paymentType === s.key)),
+        ]),
+      ),
+    }
+  })
+  const lastMonth = subMonths(now, 1)
+  const thisMonthTotal = sum(paidIn(now))
+  const lastMonthTotal = sum(paidIn(lastMonth))
+  const windowRecords = months.flatMap(paidIn)
+  const rentTotal = sum(
+    windowRecords.filter((payment) => payment.paymentType === 'rental'),
+  )
+  const windowTotal = sum(windowRecords)
 
-  const hasAnyPayments = data.some((month) => month.total > 0)
-  const current = data[data.length - 1]
-  const previous = data[data.length - 2]
-  const footer =
-    current && previous
-      ? monthSummary(current.total, previous.total, [
-          current.month,
-          previous.month,
-        ])
-      : undefined
+  const toggle = (key: PaymentKind) =>
+    setHidden((current) =>
+      current.includes(key)
+        ? current.filter((k) => k !== key)
+        : current.length === series.length - 1
+          ? current
+          : [...current, key],
+    )
 
   return (
-    <section aria-label="Payments" className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h2 className="type-section-title">Payments</h2>
-        <p className="text-muted-foreground text-sm">
-          Settled rent and utilities by record month, last 6 months
-        </p>
-      </div>
-
+    <Panel>
+      <PanelHeader
+        title="Payments"
+        meta={`Paid each month, ${format(months[0], 'MMM')} to ${format(now, 'MMM yyyy')}`}
+      />
       {isLoading ? (
-        <div role="status" aria-busy="true" className="flex flex-col gap-2">
-          <span className="sr-only">Loading payment history…</span>
-          <Skeleton className="h-chart w-full" />
-          <Skeleton className="h-4 w-64" />
-        </div>
-      ) : !hasAnyPayments ? (
-        <ChartEmpty message="No payments recorded in the last 6 months" />
+        <Skeleton className="h-72" />
+      ) : error ? (
+        <PanelError what="your payments" onRetry={onRetry} />
       ) : (
         <>
-          <ChartContainer config={chartConfig} className="h-chart w-full">
-            <BarChart
-              accessibilityLayer
-              data={data}
-              margin={{ top: 16, right: 0, left: 12, bottom: 0 }}
-            >
-              <CartesianGrid vertical={false} />
-              <XAxis
-                dataKey="shortMonth"
-                tickLine={false}
-                axisLine={false}
-                tickMargin={8}
-              />
-              <YAxis
-                width={64}
-                tickFormatter={(v: number) =>
-                  v >= 1000
-                    ? `RM ${(v / 1000).toFixed(v % 1000 === 0 ? 0 : 1)}k`
-                    : `RM ${v}`
-                }
-                tickLine={false}
-                axisLine={false}
-                tickCount={4}
-                allowDecimals={false}
-              />
-              <ChartTooltip
-                cursor={false}
-                content={
-                  <ChartTooltipContent
-                    formatter={(value, name) =>
-                      `${chartConfig[name as keyof typeof chartConfig]?.label ?? name}: RM ${rm(Number(value))}`
-                    }
-                  />
-                }
-              />
-              <ChartLegend content={<ChartLegendContent />} />
-              <Bar
-                dataKey="rental"
-                stackId="payments"
-                fill="var(--color-rental)"
-                maxBarSize={56}
-                animationDuration={400}
-                animationEasing="ease-out"
-              />
-              <Bar
-                dataKey="utilities"
-                stackId="payments"
-                fill="var(--color-utilities)"
-                radius={[3, 3, 0, 0]}
-                maxBarSize={56}
-                animationDuration={400}
-                animationEasing="ease-out"
-              />
-            </BarChart>
-          </ChartContainer>
-          {footer ? (
-            <p className="text-muted-foreground text-sm tabular-nums">
-              {footer}
-            </p>
-          ) : null}
+          <StatStrip
+            stats={[
+              {
+                label: `Paid in ${format(now, 'MMMM')}`,
+                value: formatRM(thisMonthTotal),
+                note: `${formatRM(lastMonthTotal)} in ${format(lastMonth, 'MMMM')}`,
+              },
+              {
+                label: 'Last 6 months',
+                value: formatRM(windowTotal),
+                note: `Rent ${formatRM(rentTotal)} · utilities ${formatRM(windowTotal - rentTotal)}`,
+              },
+              {
+                label: 'Unpaid',
+                value: formatRM(due.total),
+                tone: due.count > 0 ? 'warning' : undefined,
+                note:
+                  due.count > 0
+                    ? `${due.count} bill${due.count === 1 ? '' : 's'} waiting`
+                    : 'Nothing waiting',
+              },
+            ]}
+          />
+          <SeriesToggle hidden={hidden} onToggle={toggle} />
+          <ColumnChart
+            data={chart}
+            series={series.filter((s) => !hidden.includes(s.key))}
+            height={224}
+            formatTick={(value) =>
+              value >= 1000 ? `${value / 1000}k` : String(value)
+            }
+            formatValue={formatRM}
+          />
         </>
       )}
-    </section>
+    </Panel>
   )
 }

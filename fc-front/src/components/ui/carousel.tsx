@@ -1,170 +1,87 @@
-'use client'
-
 import * as React from 'react'
-import useEmblaCarousel, {
-  type UseEmblaCarouselType,
-} from 'embla-carousel-react'
-import { ArrowLeftIcon, ArrowRightIcon } from 'lucide-react'
-
-import { cn } from '@/lib/utils'
+import * as CarouselPrimitive from '@ui-sdk/react/carousel'
+import { cn } from 'cn'
+import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 
-type CarouselApi = UseEmblaCarouselType[1]
-type UseCarouselParameters = Parameters<typeof useEmblaCarousel>
-type CarouselOptions = UseCarouselParameters[0]
-type CarouselPlugin = UseCarouselParameters[1]
-
-type CarouselProps = {
-  opts?: CarouselOptions
-  plugins?: CarouselPlugin
-  orientation?: 'horizontal' | 'vertical'
-  setApi?: (api: CarouselApi) => void
+type CarouselLayout = {
+  orientation: CarouselPrimitive.CarouselOrientation
+  align: CarouselPrimitive.CarouselAlign
 }
 
-type CarouselContextProps = {
-  carouselRef: ReturnType<typeof useEmblaCarousel>[0]
-  api: ReturnType<typeof useEmblaCarousel>[1]
-  scrollPrev: () => void
-  scrollNext: () => void
-  canScrollPrev: boolean
-  canScrollNext: boolean
-} & CarouselProps
+const CarouselLayoutContext = React.createContext<CarouselLayout>({
+  orientation: 'horizontal',
+  align: 'start',
+})
 
-const CarouselContext = React.createContext<CarouselContextProps | null>(null)
-
-function useCarousel() {
-  const context = React.useContext(CarouselContext)
-
-  if (!context) {
-    throw new Error('useCarousel must be used within a <Carousel />')
-  }
-
-  return context
-}
+const carouselGutters = {
+  horizontal: {
+    start: ['-me-4', 'pe-4'],
+    center: ['-mx-2', 'px-2'],
+    end: ['-ms-4', 'ps-4'],
+  },
+  vertical: {
+    start: ['-mb-4 flex-col', 'pb-4'],
+    center: ['-my-2 flex-col', 'py-2'],
+    end: ['-mt-4 flex-col', 'pt-4'],
+  },
+} as const
 
 function Carousel({
   orientation = 'horizontal',
-  opts,
-  setApi,
-  plugins,
+  align = 'start',
   className,
-  children,
   ...props
-}: React.ComponentProps<'div'> & CarouselProps) {
-  const [carouselRef, api] = useEmblaCarousel(
-    {
-      ...opts,
-      axis: orientation === 'horizontal' ? 'x' : 'y',
-    },
-    plugins,
+}: React.ComponentProps<typeof CarouselPrimitive.Carousel>) {
+  const layout = React.useMemo(
+    () => ({ orientation, align }),
+    [orientation, align],
   )
-  const [canScrollPrev, setCanScrollPrev] = React.useState(false)
-  const [canScrollNext, setCanScrollNext] = React.useState(false)
-
-  const onSelect = React.useCallback((api: CarouselApi) => {
-    if (!api) return
-    setCanScrollPrev(api.canScrollPrev())
-    setCanScrollNext(api.canScrollNext())
-  }, [])
-
-  const scrollPrev = React.useCallback(() => {
-    api?.scrollPrev()
-  }, [api])
-
-  const scrollNext = React.useCallback(() => {
-    api?.scrollNext()
-  }, [api])
-
-  const handleKeyDown = React.useCallback(
-    (event: React.KeyboardEvent<HTMLDivElement>) => {
-      if (event.key === 'ArrowLeft') {
-        event.preventDefault()
-        scrollPrev()
-      } else if (event.key === 'ArrowRight') {
-        event.preventDefault()
-        scrollNext()
-      }
-    },
-    [scrollPrev, scrollNext],
-  )
-
-  React.useEffect(() => {
-    if (!api || !setApi) return
-    setApi(api)
-  }, [api, setApi])
-
-  React.useEffect(() => {
-    if (!api) return
-    onSelect(api)
-    api.on('reInit', onSelect)
-    api.on('select', onSelect)
-
-    return () => {
-      api?.off('select', onSelect)
-    }
-  }, [api, onSelect])
 
   return (
-    <CarouselContext.Provider
-      value={{
-        carouselRef,
-        api: api,
-        opts,
-        orientation:
-          orientation || (opts?.axis === 'y' ? 'vertical' : 'horizontal'),
-        scrollPrev,
-        scrollNext,
-        canScrollPrev,
-        canScrollNext,
-      }}
-    >
-      <div
-        onKeyDownCapture={handleKeyDown}
-        className={cn('relative', className)}
-        role="region"
-        aria-roledescription="carousel"
-        data-slot="carousel"
+    <CarouselLayoutContext.Provider value={layout}>
+      <CarouselPrimitive.Carousel
+        orientation={orientation}
+        align={align}
+        className={cn('group/carousel relative', className)}
         {...props}
-      >
-        {children}
-      </div>
-    </CarouselContext.Provider>
+      />
+    </CarouselLayoutContext.Provider>
   )
 }
 
-function CarouselContent({ className, ...props }: React.ComponentProps<'div'>) {
-  const { carouselRef, orientation } = useCarousel()
+function CarouselContent({
+  className,
+  ...props
+}: React.ComponentProps<typeof CarouselPrimitive.CarouselContent>) {
+  const { orientation, align } = React.useContext(CarouselLayoutContext)
 
   return (
-    <div
-      ref={carouselRef}
-      className="overflow-hidden"
-      data-slot="carousel-content"
-    >
-      <div
+    <CarouselPrimitive.CarouselViewport className="overflow-hidden outline-none">
+      <CarouselPrimitive.CarouselContent
         className={cn(
           'flex',
-          orientation === 'horizontal' ? '-ml-4' : '-mt-4 flex-col',
+          carouselGutters[orientation][align][0],
           className,
         )}
         {...props}
       />
-    </div>
+    </CarouselPrimitive.CarouselViewport>
   )
 }
 
-function CarouselItem({ className, ...props }: React.ComponentProps<'div'>) {
-  const { orientation } = useCarousel()
+function CarouselItem({
+  className,
+  ...props
+}: React.ComponentProps<typeof CarouselPrimitive.CarouselItem>) {
+  const { orientation, align } = React.useContext(CarouselLayoutContext)
 
   return (
-    <div
-      role="group"
-      aria-roledescription="slide"
-      data-slot="carousel-item"
+    <CarouselPrimitive.CarouselItem
       className={cn(
         'min-w-0 shrink-0 grow-0 basis-full',
-        orientation === 'horizontal' ? 'pl-4' : 'pt-4',
+        carouselGutters[orientation][align][1],
         className,
       )}
       {...props}
@@ -177,28 +94,25 @@ function CarouselPrevious({
   variant = 'outline',
   size = 'icon',
   ...props
-}: React.ComponentProps<typeof Button>) {
-  const { orientation, scrollPrev, canScrollPrev } = useCarousel()
+}: React.ComponentProps<typeof CarouselPrimitive.CarouselPrevious> &
+  Pick<React.ComponentProps<typeof Button>, 'variant' | 'size'>) {
+  const { orientation } = React.useContext(CarouselLayoutContext)
 
   return (
-    <Button
-      data-slot="carousel-previous"
-      variant={variant}
-      size={size}
+    <CarouselPrimitive.CarouselPrevious
+      render={<Button variant={variant} size={size} />}
       className={cn(
-        'absolute size-8 rounded-full',
+        'absolute touch-manipulation rounded-full data-disabled:pointer-events-none data-disabled:opacity-50',
         orientation === 'horizontal'
-          ? 'top-1/2 -left-12 -translate-y-1/2'
+          ? 'inset-y-0 -left-12 my-auto'
           : '-top-12 left-1/2 -translate-x-1/2 rotate-90',
         className,
       )}
-      disabled={!canScrollPrev}
-      onClick={scrollPrev}
       {...props}
     >
-      <ArrowLeftIcon />
+      <ChevronLeftIcon />
       <span className="sr-only">Previous slide</span>
-    </Button>
+    </CarouselPrimitive.CarouselPrevious>
   )
 }
 
@@ -207,36 +121,35 @@ function CarouselNext({
   variant = 'outline',
   size = 'icon',
   ...props
-}: React.ComponentProps<typeof Button>) {
-  const { orientation, scrollNext, canScrollNext } = useCarousel()
+}: React.ComponentProps<typeof CarouselPrimitive.CarouselNext> &
+  Pick<React.ComponentProps<typeof Button>, 'variant' | 'size'>) {
+  const { orientation } = React.useContext(CarouselLayoutContext)
 
   return (
-    <Button
-      data-slot="carousel-next"
-      variant={variant}
-      size={size}
+    <CarouselPrimitive.CarouselNext
+      render={<Button variant={variant} size={size} />}
       className={cn(
-        'absolute size-8 rounded-full',
+        'absolute touch-manipulation rounded-full data-disabled:pointer-events-none data-disabled:opacity-50',
         orientation === 'horizontal'
-          ? 'top-1/2 -right-12 -translate-y-1/2'
+          ? 'inset-y-0 -right-12 my-auto'
           : '-bottom-12 left-1/2 -translate-x-1/2 rotate-90',
         className,
       )}
-      disabled={!canScrollNext}
-      onClick={scrollNext}
       {...props}
     >
-      <ArrowRightIcon />
+      <ChevronRightIcon />
       <span className="sr-only">Next slide</span>
-    </Button>
+    </CarouselPrimitive.CarouselNext>
   )
 }
 
+const createCarouselController = CarouselPrimitive.createCarouselController
+
 export {
-  type CarouselApi,
   Carousel,
   CarouselContent,
   CarouselItem,
   CarouselPrevious,
   CarouselNext,
+  createCarouselController,
 }

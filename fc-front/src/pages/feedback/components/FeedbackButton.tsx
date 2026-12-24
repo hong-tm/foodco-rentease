@@ -33,14 +33,16 @@ export function FeedbackButton() {
   if (isMobile) {
     return (
       <Drawer open={isOpen} onOpenChange={setIsOpen}>
-        <DrawerTrigger asChild>
-          <Button
-            variant="outline"
-            className="flex w-full items-center justify-center gap-2"
-            onClick={() => setIsOpen(true)}
-          >
-            Feedback without Account
-          </Button>
+        <DrawerTrigger
+          render={
+            <Button
+              variant="outline"
+              className="flex w-full items-center justify-center gap-2"
+              onClick={() => setIsOpen(true)}
+            />
+          }
+        >
+          Feedback without Account
         </DrawerTrigger>
         <DrawerContent className="">
           <DrawerHeader className="items-center justify-center">
@@ -55,14 +57,16 @@ export function FeedbackButton() {
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>
-        <Button
-          variant="outline"
-          className="flex w-full items-center justify-center gap-2"
-          onClick={() => setIsOpen(true)}
-        >
-          Feedback without Account
-        </Button>
+      <DialogTrigger
+        render={
+          <Button
+            variant="outline"
+            className="flex w-full items-center justify-center gap-2"
+            onClick={() => setIsOpen(true)}
+          />
+        }
+      >
+        Feedback without Account
       </DialogTrigger>
       <DialogContent className="h-auto sm:max-w-md">
         <DialogHeader className="items-center justify-center">

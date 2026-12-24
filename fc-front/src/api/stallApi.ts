@@ -37,6 +37,17 @@ export type StallButtonProps = {
 
 // Function
 
+export async function fetchStallNumbers(): Promise<number[]> {
+  const res = await api.stalls.numbers.$get()
+
+  if (!res.ok) {
+    throw new Error('Failed to load stalls')
+  }
+
+  const data = await res.json()
+  return data.stallNumbers
+}
+
 export async function fetchStalls(): Promise<GetStallsResponse> {
   const res = await api.stalls.$get()
 
@@ -134,9 +145,16 @@ export const stallsQueryKey = {
   findByStallId: (stallId: string) => [...stallsQueryKey.all, stallId],
   getVacancy: () => [...stallsQueryKey.all, 'get-vacancy'],
   getTiers: () => [...stallsQueryKey.all, 'get-tier'],
+  numbers: () => [...stallsQueryKey.all, 'numbers'],
 }
 
 // QueryOptions
+export const fetchStallNumbersQueryOptions: UseQueryOptions<number[]> = {
+  queryKey: stallsQueryKey.numbers(),
+  queryFn: fetchStallNumbers,
+  staleTime: 1000 * 60 * 1,
+}
+
 export const fetchStallsQueryOptions: UseQueryOptions<GetStallsResponse> = {
   queryKey: stallsQueryKey.stalls(),
   queryFn: fetchStalls,

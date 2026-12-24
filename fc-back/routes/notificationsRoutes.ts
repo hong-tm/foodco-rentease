@@ -1,6 +1,6 @@
 import { Hono } from 'hono'
 import { zValidator } from '@hono/zod-validator'
-import { literal } from '@sequelize/core'
+import { literal, type Order } from '@sequelize/core'
 
 import { Notification as NotificationTable } from '../db/userModel.js'
 import type { AuthType } from '../lib/auth.js'
@@ -9,24 +9,29 @@ import {
   updateAppointmentStatusSchema,
 } from '../lib/sharedType.js'
 import { tryCatch } from '../lib/try-catch.js'
+import { adminVerify, requireSession } from '../lib/verifyuser.js'
+
+type ReadRank = { unread: number; read: number; rejected: number }
+
+// notificationRead: null = unread, true = read, false = rejected
+const orderByRead = (rank: ReadRank): Order => [
+  [
+    literal(`
+      CASE
+        WHEN "notificationRead" IS NULL THEN ${rank.unread}
+        WHEN "notificationRead" = true THEN ${rank.read}
+        ELSE ${rank.rejected}
+      END
+    `),
+    'ASC',
+  ],
+  ['appointmentDate', 'ASC'],
+]
 
 export const notificationsRoutes = new Hono<AuthType>()
-  .get('/', async (c) => {
+  .get('/', adminVerify(), async (c) => {
     const notifications = await NotificationTable.findAll({
-      order: [
-        [
-          // Custom order: null -> true -> false
-          literal(`
-						CASE 
-							WHEN "notificationRead" IS NULL THEN 1
-							WHEN "notificationRead" = true THEN 2
-							ELSE 3
-						END
-					`),
-          'ASC',
-        ],
-        ['appointmentDate', 'ASC'],
-      ],
+      order: orderByRead({ unread: 1, read: 2, rejected: 3 }),
     })
 
     if (!notifications) {
@@ -37,22 +42,19 @@ export const notificationsRoutes = new Hono<AuthType>()
   })
   .get('/:userId', async (c) => {
     const userId = c.req.param('userId')
+    const user = c.get('user')
+
+    if (!user) {
+      return c.json({ message: 'User not authenticated!' }, 401)
+    }
+
+    if (user.id !== userId && user.role !== 'admin') {
+      return c.json({ message: 'Forbidden' }, 403)
+    }
+
     const notifications = await NotificationTable.findAll({
       where: { userId },
-      order: [
-        [
-          // Custom order: true -> null -> false
-          literal(`
-						CASE 
-							WHEN "notificationRead" = true THEN 1
-							WHEN "notificationRead" IS NULL THEN 2
-							ELSE 3
-						END
-					`),
-          'ASC',
-        ],
-        ['appointmentDate', 'ASC'],
-      ],
+      order: orderByRead({ read: 1, unread: 2, rejected: 3 }),
     })
 
     if (!notifications) {
@@ -63,15 +65,15 @@ export const notificationsRoutes = new Hono<AuthType>()
   })
   .post(
     '/',
+    requireSession(),
     zValidator('json', createAppointmentSchema, (result, c) => {
       if (!result.success) {
         return c.json({ message: 'Invalid appointment data!' }, 400)
       }
     }),
     async (c) => {
-      const data = c.req.valid('json')
+      const data = { ...c.req.valid('json'), userId: c.var.user.id }
 
-      // Check if notification with same message and userId already exists
       const existingNotification = await NotificationTable.findOne({
         where: {
           userId: data.userId,
@@ -106,6 +108,7 @@ export const notificationsRoutes = new Hono<AuthType>()
   )
   .post(
     '/update-appoitmentStatus',
+    adminVerify(),
     zValidator('json', updateAppointmentStatusSchema, (result, c) => {
       if (!result.success) {
         return c.json({ message: 'Invalid appointment data!' }, 400)

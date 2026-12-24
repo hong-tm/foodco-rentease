@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
 import {
-  createPaymentRecord,
+  confirmPayment,
   paymentsQueryKey,
   stripePromise,
-  updatePaymentStatus,
 } from '@/api/paymentApi'
 import {
   Elements,
@@ -13,8 +12,7 @@ import {
 } from '@stripe/react-stripe-js'
 import type { StripeElementsOptions } from '@stripe/stripe-js'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from 'react-router-dom'
-import { toast } from 'sonner'
+import { useNavigate } from '@tanstack/react-router'
 
 import { useIsMobile } from '@/hooks/use-mobile'
 
@@ -27,6 +25,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from '@/components/ui/drawer'
+import { toast } from '@/components/ui/toast'
 
 import { Button } from './ui/button'
 import {
@@ -39,21 +38,10 @@ import {
 
 type CheckoutFormProps = {
   amount: number
-  stallId: number
-  userId: string
-  paymentType: string
-  originalPaymentId?: string
   onClose: () => void
 }
 
-const CheckoutForm = ({
-  amount,
-  stallId,
-  userId,
-  paymentType,
-  originalPaymentId,
-  onClose,
-}: CheckoutFormProps) => {
+const CheckoutForm = ({ amount, onClose }: CheckoutFormProps) => {
   const stripe = useStripe()
   const elements = useElements()
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -64,53 +52,21 @@ const CheckoutForm = ({
   const queryClient = useQueryClient()
 
   const paymentMutation = useMutation({
-    mutationFn: async (paymentData: { paymentId: string }) => {
-      if (originalPaymentId) {
-        // For utility payments, update existing record
-        await updatePaymentStatus({
-          paymentId: originalPaymentId,
-          newPaymentId: paymentData.paymentId,
-          paymentStatus: true,
-        })
-      } else {
-        // For rental payments, create new record
-        const createResult = await createPaymentRecord({
-          paymentId: paymentData.paymentId,
-          stallId: stallId,
-          userId: userId,
-          paymentAmount: amount.toString(),
-          paymentType: paymentType,
-          paymentStatus: true,
-          paymentDate: new Date().toISOString(),
-        })
-        console.log('Create payment result:', createResult)
-        return createResult
+    mutationFn: confirmPayment,
+    onSuccess: (confirmed, paymentIntentId) => {
+      queryClient.invalidateQueries({ queryKey: paymentsQueryKey.all })
+      if (confirmed.isBill) {
+        toast.success('Bill paid.')
+        onClose()
+        return
       }
-    },
-    onSuccess: (data) => {
-      console.log('Payment mutation success:', data)
-      if (!originalPaymentId) {
-        // For rental payments, navigate to success page
-        navigate(
-          `/dashboard/payment-success?payment_id=${
-            data?.paymentId || ''
-          }&stall_id=${stallId}`,
-        )
-      } else {
-        // For utility payments, just show toast and close modal
-        toast.success('Payment successful and record saved!')
-        if (typeof onClose === 'function') {
-          onClose()
-        }
-      }
-      queryClient.invalidateQueries({ queryKey: paymentsQueryKey.record() })
+      navigate({
+        to: '/dashboard/payment-success',
+        search: { payment_intent: paymentIntentId },
+      })
     },
     onError: (error: Error) => {
-      console.error('Payment mutation error:', error)
-      toast.error(
-        error.message ||
-          'Failed to save payment record. Please contact support.',
-      )
+      toast.error(error.message || 'Could not record the payment.')
     },
   })
 
@@ -147,9 +103,7 @@ const CheckoutForm = ({
         setPaymentStatus('success')
 
         try {
-          await paymentMutation.mutateAsync({
-            paymentId: result.paymentIntent.id,
-          })
+          await paymentMutation.mutateAsync(result.paymentIntent.id)
         } catch (mutationError) {
           console.error('Payment mutation error:', mutationError)
           setErrorMessage('Failed to save payment record')
@@ -179,19 +133,21 @@ const CheckoutForm = ({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="type-section-title mb-4 tabular-nums">
+      <div className="mb-4 text-lg font-semibold">
         Amount to pay: RM{amount.toFixed(2)}
       </div>
       <PaymentElement />
       {errorMessage && (
-        <div role="alert" className="text-destructive mt-2 text-sm">
-          {errorMessage}
-        </div>
+        <div className="mt-2 text-sm text-red-500">{errorMessage}</div>
       )}
       <div className="mt-4">
         <Button
           type="submit"
-          className="w-full"
+          className={`w-full ${
+            paymentStatus === 'success'
+              ? 'bg-green-500 text-white hover:bg-green-600'
+              : ''
+          }`}
           disabled={
             !stripe ||
             paymentStatus === 'processing' ||
@@ -212,9 +168,6 @@ type PaymentModalProps = {
   clientSecret: string
   amount: number
   stallId: number
-  userId: string
-  paymentType: string
-  originalPaymentId?: string
 }
 
 export default function PaymentModal({
@@ -223,9 +176,6 @@ export default function PaymentModal({
   clientSecret,
   amount,
   stallId,
-  userId,
-  paymentType,
-  originalPaymentId,
 }: PaymentModalProps) {
   const [ready, setReady] = useState(false)
 
@@ -235,12 +185,25 @@ export default function PaymentModal({
     }
   }, [clientSecret])
 
+  // Stripe takes a plain colour string, so resolve the theme's primary to rgb.
+  const brandColour = () => {
+    const value = getComputedStyle(document.documentElement)
+      .getPropertyValue('--primary')
+      .trim()
+    const ctx = document.createElement('canvas').getContext('2d')
+    if (!ctx || !value) return '#0F172A'
+    ctx.fillStyle = value
+    ctx.fillRect(0, 0, 1, 1)
+    const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data
+    return `rgb(${r}, ${g}, ${b})`
+  }
+
   const options: StripeElementsOptions = {
     clientSecret,
     appearance: {
       theme: 'stripe',
       variables: {
-        colorPrimary: '#0F172A',
+        colorPrimary: brandColour(),
       },
     },
   }
@@ -259,19 +222,12 @@ export default function PaymentModal({
           </DrawerHeader>
           <div className="mx-6 mb-2 flex flex-col gap-4">
             <Elements stripe={stripePromise} options={options}>
-              <CheckoutForm
-                amount={amount}
-                stallId={stallId}
-                userId={userId}
-                paymentType={paymentType}
-                originalPaymentId={originalPaymentId}
-                onClose={onClose}
-              />
+              <CheckoutForm amount={amount} onClose={onClose} />
             </Elements>
           </div>
           <DrawerFooter className="pt-0">
-            <DrawerClose asChild>
-              <Button variant="ghost">Cancel</Button>
+            <DrawerClose render={<Button variant="ghost" />}>
+              Cancel
             </DrawerClose>
           </DrawerFooter>
         </DrawerContent>
@@ -287,14 +243,7 @@ export default function PaymentModal({
           <DialogDescription>Payment for Stall #{stallId}</DialogDescription>
         </DialogHeader>
         <Elements stripe={stripePromise} options={options}>
-          <CheckoutForm
-            amount={amount}
-            stallId={stallId}
-            userId={userId}
-            paymentType={paymentType}
-            originalPaymentId={originalPaymentId}
-            onClose={onClose}
-          />
+          <CheckoutForm amount={amount} onClose={onClose} />
         </Elements>
       </DialogContent>
     </Dialog>

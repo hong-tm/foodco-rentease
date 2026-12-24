@@ -8,36 +8,30 @@ import {
 } from '@/api/paymentApi'
 import type { GetStallsResponse } from '@/api/stallApi'
 import { fetchStallsQueryOptions } from '@/api/stallApi'
-import type { NotificationAttributes } from '@server/db/userModel'
+import { PageHeader } from '@/pages/dashboard/components/PageHeader'
 import type {
   PaymentIntentResponse,
   PaymentNotification,
 } from '@server/lib/sharedType'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { Link } from '@tanstack/react-router'
+import { format } from 'date-fns'
+import { CheckIcon } from 'lucide-react'
 
-import { formatDay } from '@/lib/format'
+import { formatRM } from '@/lib/format'
+import { payRows } from '@/lib/pay-rows'
 
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
 import {
-  Table,
-  TableBody,
-  TableCaption,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+  Panel,
+  PanelEmpty,
+  PanelError,
+  PanelHeader,
+  PanelRowsSkeleton,
+} from '@/components/ui/panel'
+import { toast } from '@/components/ui/toast'
 import PaymentModal from '@/components/PaymentModal'
-import { SummaryLine } from '@/components/dashboard/SpecStrip'
-import { StatusBadge } from '@/components/dashboard/StatusBadge'
-
-type PaymentIntentParams = {
-  amount: number
-  stallId: number
-  userId: string
-}
 
 export default function UserAppointmentTable() {
   const { data: session } = useSession()
@@ -53,27 +47,29 @@ export default function UserAppointmentTable() {
     data: notifications,
     error,
     isLoading,
-    refetch,
   } = useQuery({
     ...getUserNotificationQueryOptions,
     queryKey: ['get-user-notifications', session?.user?.id],
+    enabled: Boolean(session?.user?.id),
   })
 
+  const [amountDue, setAmountDue] = useState(0)
   const paymentMutation = useMutation<
     PaymentIntentResponse,
     Error,
-    PaymentIntentParams
+    { stallId: number }
   >({
-    mutationFn: ({ amount, stallId, userId }) =>
-      createPaymentIntent(amount, stallId, userId),
+    mutationFn: createPaymentIntent,
     onSuccess: (data) => {
       setClientSecret(data.clientSecret)
+      setAmountDue(data.amount)
       setIsPaymentModalOpen(true)
       queryClient.invalidateQueries({ queryKey: paymentsQueryKey.record() })
     },
     onError: (error: Error) => {
-      console.error('Error creating payment:', error)
-      toast.error('Failed to initiate payment')
+      toast.error('Payment could not start', {
+        description: `${error.message} Nothing was charged.`,
+      })
     },
   })
 
@@ -109,21 +105,10 @@ export default function UserAppointmentTable() {
       return
     }
 
-    const amount = calculateAmount(notification)
-    setSelectedNotification({
-      ...notification,
-      userId: session.user.id,
-    })
-
-    paymentMutation.mutate({
-      amount,
-      stallId: notification.stallNumber,
-      userId: session.user.id,
-    })
+    setSelectedNotification(notification)
+    paymentMutation.mutate({ stallId: notification.stallNumber })
   }
 
-  // Paid means this user paid for this stall. Other tenants' payments on the
-  // same stall do not count (they used to, marking strangers' bookings paid).
   const getPaymentStatus = (stallId: number) => {
     return payments?.some(
       (payment) =>
@@ -133,281 +118,165 @@ export default function UserAppointmentTable() {
     )
   }
 
-  const appointments = notifications ?? []
-  // Only an approved appointment can be paid, which keeps the strip's
-  // Pending / Awaiting payment / Paid / Rejected counts disjoint.
-  const isPaid = (notification: NotificationAttributes) =>
-    notification.notificationRead === true &&
-    Boolean(
-      notification.stallNumber && getPaymentStatus(notification.stallNumber),
-    )
-  const isAwaitingPayment = (notification: NotificationAttributes) =>
-    notification.notificationRead === true &&
-    Boolean(notification.stallNumber) &&
-    !isPaid(notification)
-
-  const pendingCount = appointments.filter(
+  const rows = notifications ?? []
+  const payRow = payRows(rows, (stall) => Boolean(getPaymentStatus(stall)))
+  const pending = rows.filter(
     (notification) => notification.notificationRead === null,
-  ).length
-  const awaitingPaymentCount = appointments.filter(isAwaitingPayment).length
-  const paidCount = appointments.filter(isPaid).length
-  const rejectedCount = appointments.filter(
-    (notification) => notification.notificationRead === false,
-  ).length
-
-  const vacantStalls = (stalls?.stall ?? [])
-    .filter((s) => !s.stallOwner)
-    .slice(0, 3)
-
-  const hasActions = appointments.some(
-    (notification) =>
-      notification.notificationRead === true &&
-      Boolean(notification.stallNumber),
   )
-
-  const specStrip = (
-    <SummaryLine
-      value={String(appointments.length)}
-      unit={appointments.length === 1 ? 'appointment' : 'appointments'}
-      cells={[
-        { label: 'Pending', value: pendingCount },
-        {
-          label: 'Awaiting payment',
-          value: awaitingPaymentCount,
-          anomaly: awaitingPaymentCount > 0,
-        },
-        { label: 'Paid', value: paidCount },
-        { label: 'Rejected', value: rejectedCount },
-      ]}
-    />
-  )
-
-  if (isLoading) {
-    return (
-      <div role="status" aria-live="polite" className="flex flex-col gap-6">
-        <span className="sr-only">Loading your appointments…</span>
-        <Skeleton className="h-24 w-full" aria-hidden="true" />
-        {[0, 1, 2].map((row) => (
-          <Skeleton key={row} className="h-12 w-full" aria-hidden="true" />
-        ))}
-      </div>
-    )
-  }
-
-  if (error) {
-    return (
-      <div
-        role="alert"
-        className="border-destructive/40 bg-destructive/5 flex flex-col items-start gap-3 rounded-xl border p-5 text-sm"
-      >
-        <p>Your appointments could not be loaded.</p>
-        <Button variant="outline" size="sm" onClick={() => refetch()}>
-          Retry
-        </Button>
-      </div>
-    )
-  }
-
-  if (appointments.length === 0) {
-    return (
-      <div className="flex flex-col gap-6">
-        {specStrip}
-        <p className="text-muted-foreground text-sm">
-          You have no appointments yet.
-        </p>
-      </div>
-    )
-  }
 
   return (
-    <div className="flex flex-col gap-6">
-      {specStrip}
+    <div className="flex flex-col gap-4 md:gap-5">
+      <PageHeader
+        title="Appointments"
+        actions={
+          <Button
+            variant="outline"
+            render={<Link to="/dashboard/stall-availability" />}
+          >
+            Apply for a stall
+          </Button>
+        }
+      >
+        {isLoading || error
+          ? 'Your stall viewings and their status.'
+          : rows.length === 0
+            ? 'You have no appointments yet. Pick a free stall to book one.'
+            : [
+                `${rows.length} appointment${rows.length === 1 ? '' : 's'}.`,
+                payRow.size > 0
+                  ? `${payRow.size} stall${payRow.size === 1 ? '' : 's'} approved and waiting for your first payment.`
+                  : '',
+                pending.length > 0
+                  ? `${pending.length} still waiting for the admin.`
+                  : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+      </PageHeader>
 
-      {/* Mobile card list: phone view avoids horizontal table overflow */}
-      <ul className="divide-border border-border bg-card divide-y rounded-xl border md:hidden">
-        {appointments.map((notification) => {
-          const approved = notification.notificationRead === true
-          const status =
-            notification.notificationRead === null
-              ? 'Pending'
-              : approved
-                ? 'Approved'
-                : 'Rejected'
-          const paid = isPaid(notification)
-          return (
-            <li
-              key={notification.notificationId}
-              className="flex flex-col gap-2 px-4 py-3"
-            >
-              <div className="flex items-baseline justify-between gap-3">
-                <span className="min-w-0 font-medium text-sm">
-                  {notification.stallNumber
-                    ? `Stall ${notification.stallNumber} · viewing`
-                    : notification.notificationMessage}
-                </span>
-                <span className="text-muted-foreground text-xs tabular-nums whitespace-nowrap">
-                  {formatDay(notification.appointmentDate)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between gap-2 pt-1">
-                <StatusBadge
-                  label={status}
-                  tone={
-                    notification.notificationRead === false
-                      ? 'blocked'
-                      : approved && paid
-                        ? 'settled'
-                        : 'action'
-                  }
-                />
-                {approved && notification.stallNumber && !paid && (
-                  <Button
-                    size="sm"
-                    onClick={() =>
-                      handlePaymentClick({
-                        ...notification,
-                        notificationerror: '',
-                      })
-                    }
-                    disabled={paymentMutation.isPending}
-                    className="h-8 text-xs"
-                  >
-                    {paymentMutation.isPending
-                      ? 'Processing...'
-                      : `Pay RM ${calculateAmount({
-                          ...notification,
-                          notificationerror: '',
-                        }).toFixed(2)}`}
-                  </Button>
-                )}
-                {approved && notification.stallNumber && paid && (
-                  <StatusBadge label="Payment completed" tone="settled" />
-                )}
-              </div>
-            </li>
-          )
-        })}
-      </ul>
-
-      <div className="border-border max-w-full overflow-x-auto rounded-xl border max-md:hidden">
-        <Table className="w-full min-w-95">
-          <TableCaption className="sr-only">
-            Your appointment requests with status and payment action
-          </TableCaption>
-          <TableHeader>
-            <TableRow className="border-border border-b hover:bg-transparent">
-              <TableHead
-                className={`type-label text-muted-foreground h-12 pl-6`}
-              >
-                Request
-              </TableHead>
-              <TableHead
-                className={`type-label text-muted-foreground h-12`}
-                style={{ width: '12%' }}
-              >
-                Date
-              </TableHead>
-              <TableHead
-                className={`type-label text-muted-foreground h-12`}
-                style={{ width: '14%' }}
-              >
-                Status
-              </TableHead>
-              {hasActions ? (
-                <TableHead
-                  className={`type-label text-muted-foreground h-12 pr-6 text-right`}
-                  style={{ width: '20%' }}
-                >
-                  Action
-                </TableHead>
-              ) : null}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {appointments.map((notification) => {
-              const approved = notification.notificationRead === true
+      <Panel className="gap-0 pb-0 md:pb-0">
+        <PanelHeader
+          className="pb-3"
+          title="Your appointments"
+          meta="Approved stalls need the first rental payment to start the lease"
+        />
+        {isLoading ? (
+          <div className="pb-4 md:pb-5">
+            <PanelRowsSkeleton rows={3} />
+          </div>
+        ) : error ? (
+          <div className="pb-4 md:pb-5">
+            <PanelError what="your appointments" />
+          </div>
+        ) : rows.length === 0 ? (
+          <div className="pb-4 md:pb-5">
+            <PanelEmpty>No appointments yet.</PanelEmpty>
+          </div>
+        ) : (
+          <ul className="-mx-4 divide-y border-t md:-mx-5">
+            {rows.map((notification) => {
+              const date = new Date(notification.appointmentDate)
               const status =
                 notification.notificationRead === null
-                  ? 'Pending'
-                  : approved
-                    ? 'Approved'
-                    : 'Rejected'
-              const paid = isPaid(notification)
+                  ? 'pending'
+                  : notification.notificationRead
+                    ? 'approved'
+                    : 'rejected'
+              const paid = notification.stallNumber
+                ? getPaymentStatus(notification.stallNumber)
+                : false
+              const amount = calculateAmount({
+                ...notification,
+                notificationerror: '',
+              })
+              const payOn = notification.stallNumber
+                ? payRow.get(notification.stallNumber)
+                : undefined
+              const starting =
+                paymentMutation.isPending &&
+                paymentMutation.variables?.stallId === notification.stallNumber
               return (
-                <TableRow
+                <li
                   key={notification.notificationId}
-                  className="border-border hover:bg-muted/20"
+                  className="flex min-h-15 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5 md:px-5"
                 >
-                  <TableCell className="py-4 pr-4 pl-6 align-baseline">
-                    <span className="text-sm font-medium">
+                  <time
+                    dateTime={date.toISOString()}
+                    className="bg-muted flex size-11 shrink-0 flex-col items-center justify-center rounded-lg leading-none"
+                  >
+                    <span className="type-strong">{date.getDate()}</span>
+                    <span className="type-meta text-muted-foreground">
+                      {format(date, 'MMM')}
+                    </span>
+                  </time>
+                  <div className="min-w-0 flex-1">
+                    <p className="type-body truncate font-medium">
                       {notification.stallNumber
-                        ? `Stall ${notification.stallNumber} · viewing`
-                        : notification.notificationMessage}
-                    </span>
-                  </TableCell>
-                  <TableCell className="py-4 align-baseline">
-                    <span className="text-muted-foreground text-sm tabular-nums">
-                      {formatDay(notification.appointmentDate)}
-                    </span>
-                  </TableCell>
-                  <TableCell className="py-4 align-baseline">
-                    <StatusBadge
-                      label={status}
-                      tone={
-                        notification.notificationRead === false
-                          ? 'blocked'
-                          : approved && paid
-                            ? 'settled'
-                            : 'action'
+                        ? `Stall ${notification.stallNumber}`
+                        : 'Stall viewing'}
+                    </p>
+                    <p className="type-meta text-muted-foreground truncate">
+                      {date.getFullYear() !== new Date().getFullYear() &&
+                        `${date.getFullYear()} · `}
+                      {notification.notificationMessage}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3 max-md:w-full max-md:justify-between max-md:pl-15">
+                    <Badge
+                      variant={
+                        status === 'pending'
+                          ? 'warning'
+                          : status === 'approved'
+                            ? 'positive'
+                            : 'negative'
                       }
-                    />
-                  </TableCell>
-                  {hasActions ? (
-                    <TableCell className="py-4 pr-6 text-right align-baseline">
-                      {approved && notification.stallNumber ? (
-                        paid ? (
-                          <StatusBadge
-                            label="Payment completed"
-                            tone="settled"
+                    >
+                      {status === 'pending'
+                        ? 'Pending'
+                        : status === 'approved'
+                          ? 'Approved'
+                          : 'Rejected'}
+                    </Badge>
+                    {status === 'approved' && notification.stallNumber ? (
+                      paid ? (
+                        <span className="type-meta text-muted-foreground flex w-36 items-center justify-end gap-1">
+                          <CheckIcon
+                            aria-hidden="true"
+                            className="text-positive size-3.5"
                           />
-                        ) : (
-                          <Button
-                            size="sm"
-                            onClick={() =>
-                              handlePaymentClick({
-                                ...notification,
-                                notificationerror: '',
-                              })
-                            }
-                            disabled={paymentMutation.isPending}
-                          >
-                            {paymentMutation.isPending
-                              ? 'Processing...'
-                              : `Pay RM ${calculateAmount({
-                                  ...notification,
-                                  notificationerror: '',
-                                }).toFixed(2)}`}
-                          </Button>
-                        )
-                      ) : null}
-                    </TableCell>
-                  ) : null}
-                </TableRow>
+                          Paid
+                        </span>
+                      ) : payOn &&
+                        payOn.notificationId !== notification.notificationId ? (
+                        <span className="type-meta text-muted-foreground w-36 text-right">
+                          Same stall · see{' '}
+                          {format(new Date(payOn.appointmentDate), 'd MMM')}
+                        </span>
+                      ) : (
+                        <Button
+                          size="sm"
+                          className="w-36 max-md:min-h-11"
+                          onClick={() =>
+                            handlePaymentClick({
+                              ...notification,
+                              notificationerror: '',
+                            })
+                          }
+                          disabled={paymentMutation.isPending}
+                        >
+                          {starting ? 'Starting…' : `Pay ${formatRM(amount)}`}
+                        </Button>
+                      )
+                    ) : (
+                      <span aria-hidden="true" className="w-36 max-md:hidden" />
+                    )}
+                  </div>
+                </li>
               )
             })}
-          </TableBody>
-        </Table>
-      </div>
-
-      {vacantStalls.length > 0 && (
-        <p className="text-muted-foreground text-sm">
-          Also open for viewing:{' '}
-          {vacantStalls
-            .map((s) => `Stall ${s.stallNumber}${s.stallSize ? ' · ' + s.stallSize + ' m²' : ''}`)
-            .join(', ')}
-          . Message the office to arrange one.
-        </p>
-      )}
+          </ul>
+        )}
+      </Panel>
 
       {clientSecret && selectedNotification && (
         <PaymentModal
@@ -417,10 +286,8 @@ export default function UserAppointmentTable() {
             setClientSecret('')
           }}
           clientSecret={clientSecret}
-          amount={calculateAmount(selectedNotification)}
+          amount={amountDue}
           stallId={selectedNotification.stallNumber || 0}
-          userId={selectedNotification.userId?.toString() || ''}
-          paymentType="rental"
         />
       )}
     </div>

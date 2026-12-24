@@ -1,8 +1,6 @@
 import { useSession } from '@/api/adminApi'
+import { Navigate, Outlet, useLocation } from '@tanstack/react-router'
 import Cookies from 'js-cookie'
-import { ErrorBoundary } from 'react-error-boundary'
-import { Navigate, Outlet, useLocation } from 'react-router-dom'
-import { toast } from 'sonner'
 
 import { Separator } from '@/components/ui/separator'
 import {
@@ -10,12 +8,32 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from '@/components/ui/sidebar'
+import { toast } from '@/components/ui/toast'
 import { ModeToggle } from '@/components/mode-toggle'
 
-import { CommandMenu } from './components/CommandMenu'
 import { DashboardSkeleton } from './components/DashboardSkeleton'
 import UserDashboardSidebar from './components/UserDashboardSidebar'
 import Breadcrumbs from './components/breadcrumbs'
+import { CommandMenu } from './components/command-menu'
+import { navByRole, type Role } from './components/nav-data'
+
+const pagesByRole = Object.fromEntries(
+  (Object.keys(navByRole) as Role[]).map((role) => {
+    const nav = navByRole[role]
+    const urls = [
+      ...nav.main.flatMap((section) => section.items),
+      ...nav.secondary,
+      ...nav.quick,
+    ]
+    return [role, new Set(urls.map((item) => item.url))]
+  }),
+) as Record<Role, Set<string>>
+
+const knownPages = new Set(
+  Object.values(pagesByRole).flatMap((urls) => [...urls]),
+)
+const homeOf = (role: Role) =>
+  navByRole[role].main[0]?.items[0]?.url ?? '/dashboard'
 
 export function DashboardLayoutPage() {
   const location = useLocation()
@@ -30,21 +48,10 @@ export function DashboardLayoutPage() {
       <SidebarProvider defaultOpen={defaultOpen}>
         <UserDashboardSidebar />
         <SidebarInset className="min-w-0">
-          <header className="bg-background sticky top-0 z-10 flex h-16 shrink-0 items-center rounded-t-xl px-4">
-            <SidebarTrigger className="absolute top-1/2 left-3 -translate-y-1/2 size-10 md:size-7 touch-manipulation flex items-center justify-center" />
-            <div className="max-w-page mx-auto flex w-full min-w-0 items-center gap-2 px-2 pl-11 lg:px-6 lg:pl-6">
-              <div className="flex min-w-0 items-center">
-                <Breadcrumbs />
-              </div>
-              <div className="ml-auto flex items-center gap-2">
-                <ModeToggle />
-                <Separator orientation="vertical" className="mr-2 h-4" />
-              </div>
-            </div>
-          </header>
-          <main className="flex h-full w-full flex-1 flex-col gap-4 p-4 pt-0">
+          <DashboardTopBar />
+          <div className="mx-auto flex w-full max-w-7xl min-w-0 flex-1 flex-col gap-4 px-4 pt-2 pb-8 md:px-8">
             <DashboardSkeleton />
-          </main>
+          </div>
         </SidebarInset>
       </SidebarProvider>
     )
@@ -72,39 +79,44 @@ export function DashboardLayoutPage() {
     }
   }
 
+  // A page outside the account's own navigation goes back to its first page.
+  const role = session?.user?.role as Role | undefined
+  const allowedPages = role ? pagesByRole[role] : undefined
+  if (
+    allowedPages &&
+    knownPages.has(location.pathname) &&
+    !allowedPages.has(location.pathname)
+  ) {
+    return <Navigate to={homeOf(role as Role)} replace />
+  }
+
   // Render the dashboard for authenticated users
   return (
     <SidebarProvider>
       <UserDashboardSidebar />
       <SidebarInset className="min-w-0">
-        <header className="bg-background sticky top-0 z-10 flex h-16 shrink-0 items-center rounded-t-xl px-4">
-          <SidebarTrigger className="absolute top-1/2 left-3 -translate-y-1/2 size-10 md:size-7 touch-manipulation flex items-center justify-center" />
-          <div className="max-w-page mx-auto flex w-full min-w-0 items-center gap-2 px-2 pl-11 lg:px-6 lg:pl-6">
-            <span className="truncate text-sm font-semibold max-w-30 md:hidden">
-              FoodCo RentEase
-            </span>
-            <div className="flex min-w-0 items-center max-md:hidden">
-              <Breadcrumbs />
-            </div>
-            <div className="ml-auto flex items-center gap-2">
-              <CommandMenu />
-              <ModeToggle />
-              <Separator orientation="vertical" className="mr-2 h-4" />
-            </div>
-          </div>
-        </header>
-        <main className="flex h-full w-full flex-1 flex-col gap-4 p-4 pt-0">
-          <ErrorBoundary
-            fallback={
-              <div className="p-2">
-                Something went wrong, please refresh the page ...
-              </div>
-            }
-          >
-            <Outlet />
-          </ErrorBoundary>
-        </main>
+        <DashboardTopBar />
+        <div className="mx-auto flex w-full max-w-7xl min-w-0 flex-1 flex-col gap-4 px-4 pt-2 pb-8 md:px-8">
+          <Outlet />
+        </div>
       </SidebarInset>
     </SidebarProvider>
+  )
+}
+
+function DashboardTopBar() {
+  return (
+    <header className="bg-background sticky top-0 z-20 flex h-12 shrink-0 items-center justify-between gap-2 px-4 md:px-8">
+      <div className="flex min-w-0 items-center gap-2">
+        {/* On desktop the trigger sits in the gutter so the crumb starts on the content edge. */}
+        <SidebarTrigger className="-ml-3 size-11 md:absolute md:left-0.5 md:ml-0 md:size-7" />
+        <Separator orientation="vertical" className="mr-1 h-4! md:hidden" />
+        <Breadcrumbs />
+      </div>
+      <div className="flex items-center gap-2">
+        <CommandMenu />
+        <ModeToggle />
+      </div>
+    </header>
   )
 }

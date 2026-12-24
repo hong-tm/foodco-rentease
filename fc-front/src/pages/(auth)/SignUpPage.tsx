@@ -2,10 +2,9 @@ import { useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Turnstile } from '@marsidev/react-turnstile'
 import { signupformSchema } from '@server/lib/sharedType'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { Loader2Icon } from 'lucide-react'
 import { useForm } from 'react-hook-form'
-import { Link, useNavigate } from 'react-router-dom'
-import { toast } from 'sonner'
 import { z } from 'zod/v4'
 
 import { authClient } from '@/lib/auth-client'
@@ -29,6 +28,7 @@ import {
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { PasswordInput } from '@/components/ui/passwod-input'
+import { toast } from '@/components/ui/toast'
 import { FishSymbolIcon } from '@/components/fish-symbol'
 // import { PhoneInput } from "@/components/ui/phone-input";
 import { ModeToggle } from '@/components/mode-toggle'
@@ -65,7 +65,7 @@ export default function SignUpPage() {
         onSuccess: () => {
           form.reset()
           toast.success(`Check Your Email: ${email}!`)
-          navigate('/')
+          navigate({ to: '/' })
         },
         onError: (ctx) => {
           toast.error(ctx.error.message ?? 'An error occurred')
@@ -89,9 +89,7 @@ export default function SignUpPage() {
             <div className="motion-preset-wiggle motion-preset-bounce motion-delay-150 flex w-full items-center justify-center">
               <FishSymbolIcon />
             </div>
-            <CardTitle className="type-page-title">
-              Create New Account
-            </CardTitle>
+            <CardTitle className="text-2xl">Create New Account</CardTitle>
             <CardDescription>
               Join FoodCo-RentEase to Simplify Your Stall Management Today!
             </CardDescription>
@@ -113,11 +111,7 @@ export default function SignUpPage() {
                           Full Name
                         </FormLabel>
                         <FormControl>
-                          <Input
-                            id="name"
-                            placeholder="Nurul Aisyah"
-                            {...field}
-                          />
+                          <Input id="name" placeholder="John Doe" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>

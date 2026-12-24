@@ -47,8 +47,8 @@ export function ResponsiveFormDialog({
           </DrawerHeader>
           {children}
           <DrawerFooter className="pt-2">
-            <DrawerClose asChild>
-              <Button variant="ghost">Cancel</Button>
+            <DrawerClose render={<Button variant="ghost" />}>
+              Cancel
             </DrawerClose>
           </DrawerFooter>
         </DrawerContent>

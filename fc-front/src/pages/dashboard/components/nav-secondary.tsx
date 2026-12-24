@@ -1,6 +1,6 @@
 import * as React from 'react'
+import { Link, useLocation } from '@tanstack/react-router'
 import { type LucideIcon } from 'lucide-react'
-import { NavLink, useLocation } from 'react-router-dom'
 
 import {
   SidebarGroup,
@@ -8,7 +8,10 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from '@/components/ui/sidebar'
+
+import type { AppPath } from './nav-data'
 
 export function NavSecondary({
   items,
@@ -16,11 +19,13 @@ export function NavSecondary({
 }: {
   items: {
     title: string
-    url: string
+    url: AppPath
     icon: LucideIcon
   }[]
 } & React.ComponentPropsWithoutRef<typeof SidebarGroup>) {
   const { pathname } = useLocation()
+  const { isMobile, setOpenMobile } = useSidebar()
+
   return (
     <SidebarGroup {...props}>
       <SidebarGroupContent>
@@ -28,14 +33,17 @@ export function NavSecondary({
           {items.map((item) => (
             <SidebarMenuItem key={item.title}>
               <SidebarMenuButton
-                asChild
                 size="sm"
                 isActive={pathname === item.url}
+                render={
+                  <Link
+                    to={item.url}
+                    onClick={() => isMobile && setOpenMobile(false)}
+                  />
+                }
               >
-                <NavLink to={item.url}>
-                  <item.icon />
-                  <span>{item.title}</span>
-                </NavLink>
+                <item.icon />
+                <span>{item.title}</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
           ))}

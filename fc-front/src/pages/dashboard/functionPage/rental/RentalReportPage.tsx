@@ -1,31 +1,39 @@
 import { useSession } from '@/api/adminApi'
 import { getAllPaymentRecordsQueryOptions } from '@/api/paymentApi'
+import { fetchStallCurrentQueryOptions } from '@/api/stallApi'
 import { useQuery } from '@tanstack/react-query'
 
 import { PaymentRecordsTable } from '@/components/PaymentRecordsTable'
-import { PageHeader } from '@/components/dashboard/PageHeader'
+
+import { stallBills } from './bills'
 
 export function RentalReportPage() {
   const { data: session } = useSession()
+  const userId = session?.user?.id ?? ''
   const { data: records, isLoading } = useQuery(
     getAllPaymentRecordsQueryOptions,
   )
+  const { data: leased } = useQuery({
+    ...fetchStallCurrentQueryOptions(userId),
+    enabled: Boolean(userId),
+  })
 
   const userRecords =
-    records?.filter((record) => record.userId === session?.user?.id) || []
+    records?.filter((record) => record.userId === userId) || []
+  const firstRent = (leased?.stalls ?? [])
+    .filter((stall) => stall.rentStatus)
+    .flatMap((stall) => stallBills(stall, userRecords, userId))
+    .filter((bill) => bill.kind === 'rental' && !bill.record)
+    .reduce((sum, bill) => sum + bill.unpaidTotal, 0)
 
   return (
-    <div className="max-w-page mx-auto flex w-full min-w-0 flex-col gap-8 px-2 lg:px-6">
-      <PageHeader
-        title="Rental Report"
-        description="Rent, water and electricity charges for the stalls you hold."
-      />
-      <PaymentRecordsTable
-        title="Records"
-        records={userRecords}
-        showMonthFilter={true}
-        isLoading={isLoading}
-      />
-    </div>
+    <PaymentRecordsTable
+      title="Payment records"
+      description="Monthly rental records for your stalls"
+      records={userRecords}
+      showMonthFilter={true}
+      isLoading={isLoading}
+      unbilledRent={firstRent}
+    />
   )
 }

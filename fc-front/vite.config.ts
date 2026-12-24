@@ -1,5 +1,7 @@
 import { resolve } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
+import { redact } from '@tanstack/redact/vite'
+import { tanstackRouter } from '@tanstack/router-plugin/vite'
 import viteReact from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import type { PluginOption } from 'vite'
@@ -12,6 +14,9 @@ import type { PluginOption } from 'vite'
 export default defineConfig(({ command }) => {
   const baseConfig = {
     plugins: [
+      // Must run before the React plugin: it generates src/routeTree.gen.ts
+      // and splits each route component into its own chunk.
+      tanstackRouter({ target: 'react', autoCodeSplitting: true }),
       viteReact({
         babel: {
           plugins: [
@@ -20,6 +25,7 @@ export default defineConfig(({ command }) => {
           ],
         },
       }),
+      redact(),
       tailwindcss(),
       // oxlintPlugin({
       //   params: '--deny-warnings --quiet',

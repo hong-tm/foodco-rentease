@@ -1,23 +1,21 @@
-import type { NotificationAttributes } from '@server/db/userModel'
-import { updateAppointmentStatus } from '@/api/notificationApi'
-import { useDeferredAction } from '@/hooks/use-deferred-action'
+import { decideAppointment, type AppointmentDecision } from '@/db/actions'
 import {
-  ChevronDownIcon,
   CircleCheckBigIcon,
   CircleOffIcon,
+  EllipsisVerticalIcon,
 } from 'lucide-react'
-
-import { cn } from '@/lib/utils'
 
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { offerUndo } from '@/components/undo-action'
 
 type AppointmentData = {
   appointmentId: number
@@ -25,77 +23,82 @@ type AppointmentData = {
   stallNumber: number
 }
 
-// AdminAppointmentTable queries notifications under
-// ['get-notifications', <session user id>]; matching on the prefix keeps
-// this button working without knowing the session.
-const APPOINTMENTS_QUERY_KEY = ['get-notifications'] as const
-
 export default function AdminAppointmentActionButton({
   appointmentId,
   appointmentStatus,
   stallNumber,
 }: AppointmentData) {
-  const deferred = useDeferredAction()
-
-  const handleDecision = (notificationRead: boolean) =>
-    deferred.patch<NotificationAttributes>({
-      queryKey: APPOINTMENTS_QUERY_KEY,
-      matches: (row) => row.notificationId === appointmentId,
-      next: (row) => ({ ...row, notificationRead }),
-      commit: () =>
-        updateAppointmentStatus({
-          notificationId: appointmentId,
-          notificationRead,
-          stallNumber,
-        }),
-      invalidateKey: APPOINTMENTS_QUERY_KEY,
-      pendingTitle: notificationRead
-        ? 'Appointment approved'
-        : 'Appointment rejected',
-      successTitle: notificationRead
-        ? 'Appointment approved successfully'
-        : 'Appointment rejected successfully',
-      errorTitle: notificationRead
-        ? 'Failed to approve appointment'
-        : 'Failed to reject appointment',
+  function setStatus(decision: boolean) {
+    const previous: AppointmentDecision = appointmentStatus
+    const change = decideAppointment({ id: appointmentId, decision })
+    offerUndo(change, {
+      message: `Appointment for stall ${stallNumber} ${decision ? 'approved' : 'rejected'}`,
+      failed: `Could not save the decision for stall ${stallNumber}. It is back to how it was.`,
+      undo: () => decideAppointment({ id: appointmentId, decision: previous }),
     })
+  }
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant={appointmentStatus === null ? 'outline' : 'ghost'}
-          size="sm"
-          className={cn(
-            'focus-visible:ring-foreground/80 focus-visible:ring-1 focus-visible:ring-offset-0',
-            appointmentStatus !== null &&
-              'text-muted-foreground hover:bg-muted/60 hover:text-foreground focus-visible:text-foreground transition-colors',
-          )}
-        >
-          {appointmentStatus === null ? 'Decide' : 'Change'}
-          <ChevronDownIcon aria-hidden="true" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuLabel>Appointment decision</DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          onClick={() => handleDecision(true)}
-          disabled={appointmentStatus === true}
-          className="flex items-center"
-        >
-          <CircleCheckBigIcon className="mr-2 h-4 w-4" />
-          Approve
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          onClick={() => handleDecision(false)}
-          disabled={appointmentStatus === false}
-          className="flex items-center"
-        >
-          <CircleOffIcon className="mr-2 h-4 w-4" />
-          Reject
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <>
+      {appointmentStatus === null ? (
+        <>
+          <Button
+            variant="outline"
+            size="sm"
+            className="max-md:h-11"
+            onClick={() => setStatus(true)}
+          >
+            <CircleCheckBigIcon />
+            Approve
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-muted-foreground hover:text-destructive max-md:h-11"
+            onClick={() => setStatus(false)}
+          >
+            <CircleOffIcon />
+            Reject
+          </Button>
+        </>
+      ) : (
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Appointment actions"
+                className="size-8 max-md:size-11"
+              />
+            }
+          >
+            <EllipsisVerticalIcon className="h-4 w-4" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Appointment actions</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onClick={() => setStatus(true)}
+                disabled={appointmentStatus === true}
+                className="flex items-center"
+              >
+                <CircleCheckBigIcon className="mr-2 h-4 w-4" />
+                Approve
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => setStatus(false)}
+                disabled={appointmentStatus === false}
+                className="flex items-center"
+              >
+                <CircleOffIcon className="mr-2 h-4 w-4" />
+                Reject
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+    </>
   )
 }

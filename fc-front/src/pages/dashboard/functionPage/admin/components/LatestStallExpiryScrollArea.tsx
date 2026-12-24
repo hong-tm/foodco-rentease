@@ -1,88 +1,116 @@
 import { fetchStallsQueryOptions } from '@/api/stallApi'
 import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
-
-import { formatDay } from '@/lib/format'
+import { Link } from '@tanstack/react-router'
 
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
-import { InitialsAvatar } from '@/components/dashboard/InitialsAvatar'
+  byEndDate,
+  leaseState,
+  leaseToneClass,
+  timeLeftLabel,
+} from '@/lib/stall-lease'
+import { cn } from '@/lib/utils'
 
-export default function LatestStallExpiryScrollArea() {
-  const { data: stalls } = useQuery({
-    ...fetchStallsQueryOptions,
-    select: (data) => {
-      const currentDate = new Date()
-      return {
-        ...data,
-        stall: data.stall
-          .filter((stall) => new Date(stall.endAt) > currentDate)
-          .sort(
-            (a, b) => new Date(a.endAt).getTime() - new Date(b.endAt).getTime(),
-          ),
-      }
-    },
-  })
+import { Button } from '@/components/ui/button'
+import {
+  Panel,
+  PanelEmpty,
+  PanelError,
+  PanelHeader,
+  PanelRowsSkeleton,
+} from '@/components/ui/panel'
 
-  const all = stalls?.stall ?? []
-  const visible = all.slice(0, 8)
-  const rest = all.length - visible.length
+import { TenantActionButton } from './TenantActionButton'
+
+export default function LatestStallExpiryScrollArea({
+  className,
+}: {
+  className?: string
+}) {
+  const { data, isLoading, error, refetch } = useQuery(fetchStallsQueryOptions)
+
+  const attention = (data?.stall ?? [])
+    .filter((stall) => ['past', 'ending'].includes(leaseState(stall)))
+    .sort(byEndDate)
+  const upcoming = (data?.stall ?? [])
+    .filter((stall) => leaseState(stall) === 'let' && stall.endAt)
+    .sort(byEndDate)
+  const rows = [...attention, ...upcoming].slice(0, 5)
+  // The list tops up with the next leases to end; the count says so.
+  const nextShown = Math.max(0, rows.length - attention.length)
 
   return (
-    <Card className="flex h-full flex-col shadow-none">
-      <CardHeader>
-        <CardTitle>Rental expiry</CardTitle>
-        <CardDescription>Leases ending soonest first</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-1 flex-col gap-3">
-        {visible.length ? (
-          <div className="divide-border/60 flex flex-1 flex-col divide-y">
-            {visible.map((stall) => (
-              <div
-                key={stall.stallNumber}
-                className="flex flex-1 items-center gap-3 py-3"
-              >
-                <InitialsAvatar
-                  name={stall.stallOwnerId?.name ?? 'Unknown'}
-                  image={stall.stallOwnerId?.image}
-                />
-                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <p className="truncate text-sm leading-none font-medium">
-                    {stall.stallOwnerId?.name ?? 'Unknown tenant'}
-                  </p>
-                  <p className="text-muted-foreground text-xs tabular-nums">
-                    Stall {stall.stallNumber}
-                    {stall.stallName ? ` · ${stall.stallName}` : ''}
-                  </p>
-                </div>
-                <span className="text-muted-foreground text-xs tabular-nums">
-                  {formatDay(stall.endAt)}
-                </span>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="text-muted-foreground py-6 text-sm">
-            No leases ending.
-          </p>
-        )}
-        {rest > 0 ? (
-          <p className="text-muted-foreground mt-auto text-xs">
-            +{rest} more ·{' '}
-            <Link
-              to="/dashboard/tenant-information"
-              className="hover:text-foreground underline underline-offset-4"
+    <Panel className={className}>
+      <PanelHeader
+        title="Leases to act on"
+        meta={
+          nextShown > 0
+            ? `${attention.length} need follow-up, then the next ${nextShown} to end`
+            : `${attention.length} past end date or ending within 30 days`
+        }
+        action={
+          <Button
+            variant="quiet"
+            render={
+              <Link
+                to="/dashboard/tenant-information"
+                search={{ view: 'attention' }}
+              />
+            }
+          >
+            View all
+          </Button>
+        }
+      />
+      {isLoading ? <PanelRowsSkeleton rows={5} /> : null}
+      {error ? <PanelError what="leases" onRetry={() => refetch()} /> : null}
+      {data && rows.length === 0 ? (
+        <PanelEmpty>No lease has an end date yet.</PanelEmpty>
+      ) : null}
+      {rows.length > 0 ? (
+        <ul className="-mx-1 flex flex-1 flex-col divide-y px-1">
+          {rows.map((stall) => (
+            <li
+              key={stall.stallNumber}
+              className="flex min-h-14 items-center gap-3 py-2"
             >
-              open the full list
-            </Link>
-          </p>
-        ) : null}
-      </CardContent>
-    </Card>
+              <div className="min-w-0 flex-1">
+                <p className="type-body flex min-w-0 items-baseline gap-2">
+                  <span className="type-id text-muted-foreground">
+                    {stall.stallNumber}
+                  </span>
+                  <span className="truncate font-medium">
+                    {stall.stallName}
+                  </span>
+                </p>
+                {stall.stallOwnerId?.name ? (
+                  <p className="type-meta text-muted-foreground truncate">
+                    {stall.stallOwnerId.name}
+                  </p>
+                ) : null}
+              </div>
+              <div className="flex shrink-0 flex-col items-end gap-1">
+                <span
+                  className={cn(
+                    'type-meta text-muted-foreground whitespace-nowrap',
+                    leaseToneClass(stall.endAt),
+                  )}
+                >
+                  {timeLeftLabel(stall.endAt)}
+                </span>
+                {stall.stallOwnerId && attention.includes(stall) ? (
+                  <TenantActionButton
+                    userName={stall.stallOwnerId.name}
+                    userEmail={stall.stallOwnerId.email}
+                    userStallId={stall.stallNumber}
+                    userStallName={stall.stallName}
+                    stallEndAt={stall.endAt}
+                  />
+                ) : null}
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </Panel>
   )
 }

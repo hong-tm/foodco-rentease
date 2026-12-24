@@ -2,12 +2,11 @@ import { useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Turnstile } from '@marsidev/react-turnstile'
 import { signinFormSchema } from '@server/lib/sharedType'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { LoaderCircleIcon } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { FaGithub } from 'react-icons/fa'
 import { FcGoogle } from 'react-icons/fc'
-import { Link, useNavigate } from 'react-router-dom'
-import { toast } from 'sonner'
 import { z } from 'zod/v4'
 
 import { authClient } from '@/lib/auth-client'
@@ -34,6 +33,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { PasswordInput } from '@/components/ui/passwod-input'
 import { Separator } from '@/components/ui/separator'
+import { toast } from '@/components/ui/toast'
 import { FishSymbolIcon } from '@/components/fish-symbol'
 import { ModeToggle } from '@/components/mode-toggle'
 
@@ -72,7 +72,7 @@ export default function SignInPage() {
         onSuccess: () => {
           form.reset()
           toast.success(`Welcome, ${email}!`)
-          navigate('/dashboard', { replace: true })
+          navigate({ to: '/dashboard', replace: true })
         },
         onError: async (ctx) => {
           toast.error(ctx.error.message ?? 'An error occurred')
@@ -136,7 +136,7 @@ export default function SignInPage() {
             <div className="motion-preset-wiggle motion-preset-bounce motion-delay-150 flex w-full items-center justify-center">
               <FishSymbolIcon />
             </div>
-            <CardTitle className="type-page-title">
+            <CardTitle className="text-2xl">
               Welcome to FoodCo-RentEase
             </CardTitle>
             <CardDescription>
@@ -178,7 +178,7 @@ export default function SignInPage() {
                             Password
                           </FormLabel>
                           <Link
-                            to="forget-password"
+                            to="/forget-password"
                             className="ml-auto inline-block text-sm underline"
                           >
                             Forgot your password?
@@ -198,7 +198,13 @@ export default function SignInPage() {
                   />
 
                   <div className="flex items-center gap-2">
-                    <Checkbox id="remember" />
+                    <Checkbox
+                      id="remember"
+                      checked={Boolean(form.watch('rememberMe'))}
+                      onCheckedChange={(checked) =>
+                        form.setValue('rememberMe', checked === true)
+                      }
+                    />
                     <Label htmlFor="remember">Remember me</Label>
                   </div>
 
@@ -243,13 +249,13 @@ export default function SignInPage() {
               >
                 {pendingGoogle ? (
                   <>
-                    <FcGoogle className="size-6" />
+                    <FcGoogle className="text-2xl" />
                     <span>Continue with Google</span>
                     <LoaderCircleIcon className="h-4 w-4 animate-spin" />
                   </>
                 ) : (
                   <>
-                    <FcGoogle className="size-6" />
+                    <FcGoogle className="text-2xl" />
                     <span>Continue with Google</span>
                   </>
                 )}
@@ -262,13 +268,13 @@ export default function SignInPage() {
               >
                 {pendingGithub ? (
                   <>
-                    <FaGithub className="size-6" />
+                    <FaGithub className="text-2xl" />
                     <span>Continue with Github</span>
                     <LoaderCircleIcon className="h-4 w-4 animate-spin" />
                   </>
                 ) : (
                   <>
-                    <FaGithub className="size-6" />
+                    <FaGithub className="text-2xl" />
                     <span>Continue with Github</span>
                   </>
                 )}
@@ -277,7 +283,7 @@ export default function SignInPage() {
             </div>
             <div className="mt-4 text-center text-sm select-none">
               Don&apos;t have an account?{' '}
-              <Link to="signup" className="underline">
+              <Link to="/signup" className="underline">
                 Sign up
               </Link>
             </div>

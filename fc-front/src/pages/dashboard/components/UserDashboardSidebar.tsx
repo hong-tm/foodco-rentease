@@ -1,31 +1,24 @@
 import * as React from 'react'
 import { useEffect, useState } from 'react'
 import { useSession } from '@/api/adminApi'
+import { useNotificationRows } from '@/db/collections'
 import { NavMain } from '@/pages/dashboard/components/nav-main'
-import { NavQuick } from '@/pages/dashboard/components/nav-quick'
 import { NavSecondary } from '@/pages/dashboard/components/nav-secondary'
 import { NavUser } from '@/pages/dashboard/components/nav-user'
 import { useQueryClient } from '@tanstack/react-query'
+import { Link, useNavigate } from '@tanstack/react-router'
 import {
-  BadgeDollarSignIcon,
-  BellElectricIcon,
-  BookDownIcon,
+  CalendarClockIcon,
   ChartAreaIcon,
-  CommandIcon,
   CreditCardIcon,
-  FileUserIcon,
-  HistoryIcon,
-  HousePlusIcon,
-  ListOrderedIcon,
-  ScrollIcon,
+  FileDownIcon,
+  ReceiptTextIcon,
   SendIcon,
   ShieldCheckIcon,
   SignatureIcon,
-  TowerControlIcon,
+  StoreIcon,
   UsersIcon,
 } from 'lucide-react'
-import { NavLink, useNavigate } from 'react-router-dom'
-import { toast } from 'sonner'
 
 import { authClient } from '@/lib/auth-client'
 
@@ -40,6 +33,8 @@ import {
   SidebarMenuItem,
   SidebarMenuSkeleton,
 } from '@/components/ui/sidebar'
+import { toast } from '@/components/ui/toast'
+import { RentEaseMark } from '@/components/rentease-mark'
 
 type Role = 'admin' | 'user' | 'rental'
 
@@ -68,6 +63,12 @@ export default function UserDashboardSidebar({
   const [currentSession, setCurrentSession] = useState<SessionData | null>(null)
 
   const navigate = useNavigate()
+
+  const { data: notifications } = useNotificationRows(
+    session?.user?.role === 'admin',
+  )
+  const pendingAppointments =
+    notifications?.filter((n) => n.notificationRead === null).length ?? 0
 
   useEffect(() => {
     if (session?.user) {
@@ -117,7 +118,7 @@ export default function UserDashboardSidebar({
       await refetch()
 
       toast.success('Impersonation stopped successfully.')
-      navigate('/dashboard/admin', { replace: true })
+      navigate({ to: '/dashboard/admin', replace: true })
     } catch (error) {
       toast.error('Failed to stop impersonating user: ' + error)
     }
@@ -178,208 +179,163 @@ export default function UserDashboardSidebar({
     </Button>
   ) : null
 
-  const data = {
+  const account = { name: userName, email: userEmail, avatar: userAvatar }
+
+  // Typed through the nav props so every url must be a real route.
+  const data: Record<
+    Role,
+    {
+      user: typeof account
+      navMain: React.ComponentProps<typeof NavMain>['items']
+      navSecondary: React.ComponentProps<typeof NavSecondary>['items']
+    }
+  > = {
     admin: {
-      user: {
-        name: userName,
-        email: userEmail,
-        avatar: userAvatar,
-      },
+      user: account,
       navMain: [
         {
           title: 'Dashboard',
-          url: '/dashboard/admin-dashboard',
-          icon: ChartAreaIcon,
-          isActive: true,
           items: [
             {
               title: 'Overview',
               url: '/dashboard/admin-dashboard',
+              icon: ChartAreaIcon,
             },
           ],
         },
         {
-          title: 'Stall',
-          url: '/dashboard/stall-availability',
-          icon: CommandIcon,
+          title: 'Stalls',
           items: [
             {
-              title: 'Stall Availability',
+              title: 'Stall availability',
               url: '/dashboard/stall-availability',
+              icon: StoreIcon,
             },
             {
-              title: 'Stall Appointments',
+              title: 'Stall appointments',
               url: '/dashboard/admin-appointment',
+              icon: CalendarClockIcon,
+              badge: pendingAppointments,
             },
           ],
         },
         {
-          title: 'Tenant',
-          url: '/dashboard/tenant-information',
-          icon: UsersIcon,
+          title: 'People',
           items: [
             {
-              title: 'Tenant Information',
+              title: 'Tenants',
               url: '/dashboard/tenant-information',
+              icon: UsersIcon,
             },
             {
-              title: 'Stall Payment',
+              title: 'Utilities',
               url: '/dashboard/stall-payment',
+              icon: ReceiptTextIcon,
             },
           ],
         },
         {
           title: 'Financial',
-          url: '#',
-          icon: BadgeDollarSignIcon,
           items: [
             {
-              title: 'Payments',
+              title: 'Financial report',
               url: '/dashboard/admin-report',
+              icon: FileDownIcon,
+            },
+          ],
+        },
+      ],
+      navSecondary: [
+        { title: 'Admin', url: '/dashboard/admin', icon: ShieldCheckIcon },
+        { title: 'Feedback', url: '/dashboard/feedback', icon: SendIcon },
+      ],
+    },
+    rental: {
+      user: account,
+      navMain: [
+        {
+          title: 'Stall',
+          items: [
+            {
+              title: 'Your stalls',
+              url: '/dashboard/rental-dashboard',
+              icon: StoreIcon,
+            },
+            {
+              title: 'Utilities',
+              url: '/dashboard/stall-utilities',
+              icon: ReceiptTextIcon,
+            },
+          ],
+        },
+        {
+          title: 'Applications',
+          items: [
+            {
+              title: 'Apply for a stall',
+              url: '/dashboard/stall-availability',
+              icon: SignatureIcon,
+            },
+            {
+              title: 'Appointments',
+              url: '/dashboard/user-appointment',
+              icon: CalendarClockIcon,
+            },
+          ],
+        },
+        {
+          title: 'Financial',
+          items: [
+            {
+              title: 'Payment records',
+              url: '/dashboard/rental-report',
+              icon: FileDownIcon,
             },
           ],
         },
       ],
       navSecondary: [
         {
-          title: 'Users',
-          url: '/dashboard/admin',
-          icon: ShieldCheckIcon,
-        },
-        {
-          title: 'Feedback',
-          url: '/dashboard/feedback',
+          title: 'Send feedback',
+          url: '/dashboard/send-feedback',
           icon: SendIcon,
-        },
-      ],
-      navQuick: [
-        {
-          title: 'Tenant Information',
-          url: '/dashboard/tenant-information',
-          icon: BellElectricIcon,
-        },
-        {
-          title: 'Payments',
-          url: '/dashboard/admin-report',
-          icon: BookDownIcon,
-        },
-        {
-          title: 'Stall Appointments',
-          url: '/dashboard/admin-appointment',
-          icon: ScrollIcon,
-        },
-      ],
-    },
-    rental: {
-      user: {
-        name: userName,
-        email: userEmail,
-        avatar: userAvatar,
-      },
-      navMain: [
-        {
-          title: 'Stall',
-          url: '/dashboard/rental-dashboard',
-          icon: CommandIcon,
-          isActive: true,
-          items: [
-            {
-              title: 'Rental Dashboard',
-              url: '/dashboard/rental-dashboard',
-            },
-            {
-              title: 'Stall Utilities',
-              url: '/dashboard/stall-utilities',
-            },
-          ],
-        },
-        {
-          title: 'New Stall',
-          url: '#',
-          icon: SignatureIcon,
-          items: [
-            {
-              title: 'Apply New Stall',
-              url: '/dashboard/stall-availability',
-            },
-            {
-              title: 'User Appointment',
-              url: '/dashboard/user-appointment',
-            },
-          ],
-        },
-        {
-          title: 'Financial',
-          url: '#',
-          icon: BadgeDollarSignIcon,
-          items: [
-            {
-              title: 'Rental Report',
-              url: '/dashboard/rental-report',
-            },
-          ],
-        },
-      ],
-      navSecondary: [],
-      navQuick: [
-        {
-          title: 'Rental Report',
-          url: '/dashboard/rental-report',
-          icon: CreditCardIcon,
-        },
-        {
-          title: 'Apply New Stall',
-          url: '/dashboard/stall-availability',
-          icon: HousePlusIcon,
         },
       ],
     },
     user: {
-      user: {
-        name: userName,
-        email: userEmail,
-        avatar: userAvatar,
-      },
+      user: account,
       navMain: [
         {
-          title: 'Main Features',
-          url: '/dashboard/stall-availability',
-          icon: ListOrderedIcon,
-          isActive: true,
+          title: 'Applications',
           items: [
             {
-              title: 'Apply Stall',
+              title: 'Apply for a stall',
               url: '/dashboard/stall-availability',
+              icon: SignatureIcon,
             },
             {
-              title: 'User Appointment',
+              title: 'Appointments',
               url: '/dashboard/user-appointment',
+              icon: CalendarClockIcon,
             },
           ],
         },
         {
           title: 'Financial',
-          url: '#',
-          icon: BadgeDollarSignIcon,
           items: [
             {
-              title: 'Payment History',
+              title: 'Payment records',
               url: '/dashboard/user-report',
+              icon: CreditCardIcon,
             },
           ],
         },
       ],
-      navSecondary: [],
-      navQuick: [
+      navSecondary: [
         {
-          title: 'Apply Stall',
-          url: '/dashboard/stall-availability',
-          icon: FileUserIcon,
-        },
-        {
-          title: 'Payment History',
-          url: '/dashboard/user-report',
-          icon: HistoryIcon,
+          title: 'Send feedback',
+          url: '/dashboard/send-feedback',
+          icon: SendIcon,
         },
       ],
     },
@@ -392,31 +348,31 @@ export default function UserDashboardSidebar({
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" asChild>
-              <NavLink to="#">
-                <div className="group text-sidebar-primary-foreground hover:animate-gradient-hover from-logo-1 via-logo-2 to-logo-6 dark:from-logo-5 dark:via-logo-4 dark:to-logo-3 flex aspect-square size-8 items-center justify-center rounded-lg bg-linear-to-br">
-                  <TowerControlIcon className="size-4" />
-                </div>
-
-                <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-semibold">
-                    FoodCo RentEase
-                  </span>
-                  <span className="text-muted-foreground truncate text-xs capitalize">
-                    {userRole
-                      ? `${userRole} workspace`
-                      : 'Loading workspace...'}
-                  </span>
-                </div>
-              </NavLink>
+            <SidebarMenuButton
+              size="lg"
+              className="hover:bg-transparent active:bg-transparent"
+              render={<Link to="/dashboard" />}
+            >
+              <span className="size-8 shrink-0">
+                <RentEaseMark className="size-full" />
+              </span>
+              <div className="grid flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
+                <span className="type-strong text-foreground truncate">
+                  FoodCo RentEase
+                </span>
+                <span className="type-meta text-muted-foreground truncate capitalize">
+                  {userRole} workspace
+                </span>
+              </div>
             </SidebarMenuButton>
-            <SidebarMenuButton asChild>{impersonateButton}</SidebarMenuButton>
+            {impersonateButton ? (
+              <SidebarMenuButton render={impersonateButton} />
+            ) : null}
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
-      <SidebarContent className="[scrollbar-color:--alpha(var(--foreground)/20)_transparent] [scrollbar-width:thin]">
+      <SidebarContent className="[scrollbar-width:thin] [scrollbar-color:--alpha(var(--foreground)/20)_transparent] gap-0">
         <NavMain items={data[currentRole]?.navMain || []} />
-        <NavQuick items={data[currentRole]?.navQuick} />
         <NavSecondary
           items={data[currentRole]?.navSecondary}
           className="mt-auto"

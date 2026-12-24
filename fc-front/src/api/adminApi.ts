@@ -42,15 +42,7 @@ export async function fetchRentals(): Promise<GetRentalsResponse> {
 
   if (!res.ok) {
     const data = await res.json()
-    const message =
-      ('message' in data && typeof data.message === 'string'
-        ? data.message
-        : undefined) ??
-      ('error' in data && typeof data.error === 'string'
-        ? data.error
-        : undefined) ??
-      `Request failed with status ${res.status}`
-    throw new Error(message)
+    throw new Error(data.error)
   }
 
   const data = await res.json()

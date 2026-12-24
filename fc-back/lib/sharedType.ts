@@ -1,44 +1,56 @@
 import { z } from 'zod/v4'
 
+const nameField = z
+  .string()
+  .min(2, {
+    error: (iss) => {
+      return `Name must have ${iss.minimum} characters or more`
+    },
+  })
+  .max(32, {
+    error: (iss) => {
+      return `Name must have ${iss.maximum} characters or less`
+    },
+  })
+
+function passwordField({
+  max = true,
+  upper = true,
+}: { max?: boolean; upper?: boolean } = {}) {
+  let field = z.string().min(8, {
+    error: (iss) => {
+      return `Password must have ${iss.minimum} characters or more`
+    },
+  })
+  if (max) {
+    field = field.max(32, {
+      error: (iss) => {
+        return `Password must have ${iss.maximum} characters or less`
+      },
+    })
+  }
+  if (upper) {
+    field = field.regex(/(?=.*[A-Z])/, {
+      error: 'At least one uppercase character',
+    })
+  }
+  return field
+    .regex(/(?=.*[a-z])/, {
+      error: 'At least one lowercase character',
+    })
+    .regex(/(?=.*\d)/, {
+      error: 'At least one digit',
+    })
+    .regex(/[$&+,:;=?@#|'<>.^*()%!-]/, {
+      error: 'At least one special character',
+    })
+}
+
 export const signupformSchema = z
   .object({
-    name: z
-      .string()
-      .min(2, {
-        error: (iss) => {
-          return `Name must have ${iss.minimum} characters or more`
-        },
-      })
-      .max(32, {
-        error: (iss) => {
-          return `Name must have ${iss.maximum} characters or less`
-        },
-      }),
+    name: nameField,
     email: z.email({ error: 'Invalid email address' }),
-    password: z
-      .string()
-      .min(8, {
-        error: (iss) => {
-          return `Password must have ${iss.minimum} characters or more`
-        },
-      })
-      .max(32, {
-        error: (iss) => {
-          return `Password must have ${iss.maximum} characters or less`
-        },
-      })
-      .regex(/(?=.*[A-Z])/, {
-        error: 'At least one uppercase character',
-      })
-      .regex(/(?=.*[a-z])/, {
-        error: 'At least one lowercase character',
-      })
-      .regex(/(?=.*\d)/, {
-        error: 'At least one digit',
-      })
-      .regex(/[$&+,:;=?@#|'<>.^*()%!-]/, {
-        error: 'At least one special character',
-      }),
+    password: passwordField(),
     confirmPassword: z.string(),
     token: z.string(),
   })
@@ -49,30 +61,7 @@ export const signupformSchema = z
 
 export const signinFormSchema = z.object({
   email: z.string().email({ error: 'Invalid email address' }),
-  password: z
-    .string()
-    .min(8, {
-      error: (iss) => {
-        return `Password must have ${iss.minimum} characters or more`
-      },
-    })
-    .max(32, {
-      error: (iss) => {
-        return `Password must have ${iss.maximum} characters or less`
-      },
-    })
-    .regex(/(?=.*[A-Z])/, {
-      error: 'At least one uppercase character',
-    })
-    .regex(/(?=.*[a-z])/, {
-      error: 'At least one lowercase character',
-    })
-    .regex(/(?=.*\d)/, {
-      error: 'At least one digit',
-    })
-    .regex(/[$&+,:;=?@#|'<>.^*()%!-]/, {
-      error: 'At least one special character',
-    }),
+  password: passwordField(),
   rememberMe: z.boolean(),
   token: z.string(),
 })
@@ -83,27 +72,7 @@ export const forgotPasswordFormSchema = z.object({
 
 export const resetPasswordFormSchema = z
   .object({
-    password: z
-      .string()
-      .min(8, {
-        error: (iss) => {
-          return `Password must have ${iss.minimum} characters or more`
-        },
-      })
-      .max(32, {
-        error: (iss) => {
-          return `Password must have ${iss.maximum} characters or less`
-        },
-      })
-      .regex(/(?=.*[a-z])/, {
-        error: 'At least one lowercase character',
-      })
-      .regex(/(?=.*\d)/, {
-        error: 'At least one digit',
-      })
-      .regex(/[$&+,:;=?@#|'<>.^*()%!-]/, {
-        error: 'At least one special character',
-      }),
+    password: passwordField({ upper: false }),
     confirmPassword: z.string(),
   })
   .refine((data) => data.password === data.confirmPassword, {
@@ -121,25 +90,7 @@ export const changePasswordFormSchema = z
         },
       })
       .regex(/[a-zA-Z0-9]/, { error: 'Password must be alphanumeric' }),
-    password: z
-      .string()
-      .min(8, {
-        error: (iss) => {
-          return `Password must have ${iss.minimum} characters or more`
-        },
-      })
-      .regex(/(?=.*[A-Z])/, {
-        error: 'At least one uppercase character',
-      })
-      .regex(/(?=.*[a-z])/, {
-        error: 'At least one lowercase character',
-      })
-      .regex(/(?=.*\d)/, {
-        error: 'At least one digit',
-      })
-      .regex(/[$&+,:;=?@#|'<>.^*()%!-]/, {
-        error: 'At least one special character',
-      }),
+    password: passwordField({ max: false }),
     confirmPassword: z.string(),
   })
   .refine((data) => data.password === data.confirmPassword, {
@@ -148,21 +99,10 @@ export const changePasswordFormSchema = z
   })
 
 export const updateUsernameFormSchema = z.object({
-  name: z
-    .string()
-    .min(2, {
-      error: (iss) => {
-        return `Name must have ${iss.minimum} characters or more`
-      },
-    })
-    .max(32, {
-      error: (iss) => {
-        return `Name must have ${iss.maximum} characters or less`
-      },
-    }),
+  name: nameField,
 })
 
-export const feedbackSchema = z.object({
+const feedbackSchema = z.object({
   id: z.number().int().positive().min(1),
   happiness: z
     .number({ error: 'Must choose a happiness' })
@@ -184,35 +124,10 @@ export const feedbackSchema = z.object({
 
 export const createFeedbackSchema = feedbackSchema.omit({ id: true })
 
-export const userSchema = z.object({
-  id: z.string(),
-  email: z.string(),
-  emailVerified: z.boolean(),
-  name: z.string(),
-  createdAt: z.date(),
-  updatedAt: z.date(),
-  image: z.string().optional(),
-  phone: z.string().optional(),
-  banned: z.boolean().optional(),
-  role: z.string().optional(),
-  banReason: z.string().optional(),
-  banExpires: z.date().optional(),
+export const restoreFeedbackSchema = feedbackSchema.extend({
+  feedbackContent: z.string().max(255).nullable(),
+  createdAt: z.coerce.date(),
 })
-
-export const sessionSchema = z.object({
-  id: z.string(),
-  createdAt: z.date(),
-  updatedAt: z.date(),
-  userId: z.string(),
-  expiresAt: z.date(),
-  token: z.string(),
-  ipAddress: z.string().optional(),
-  userAgent: z.string().optional(),
-  impersonatedBy: z.string().optional(),
-  user: userSchema,
-})
-
-export const rentalsSchema = z.object({})
 
 export const updateStallSchema = z
   .object({
@@ -225,17 +140,45 @@ export const updateStallSchema = z
       .positive({ error: 'Stall size must be positive' }),
     stallOwner: z
       .email({ error: 'This is not a valid email address' })
+      .or(z.literal(''))
       .optional(),
     rentStatus: z.boolean({ error: 'Rent status is required' }),
-    startAt: z.coerce.date(),
-    endAt: z.coerce.date(),
+    startAt: z.coerce.date().optional(),
+    endAt: z.coerce.date().optional(),
     stallTierNumber: z.object({
       tierId: z.number({ error: 'Tier ID must be a number' }),
     }),
   })
-  .refine((data) => data.endAt > data.startAt, {
-    error: 'End date must be after start date',
-    path: ['endAt'],
+  .superRefine((data, ctx) => {
+    if (!data.rentStatus) return
+    if (!data.stallOwner) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Pick the tenant who rents this stall',
+        path: ['stallOwner'],
+      })
+    }
+    if (!data.startAt) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'A rented stall needs a start date',
+        path: ['startAt'],
+      })
+    }
+    if (!data.endAt) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'A rented stall needs an end date',
+        path: ['endAt'],
+      })
+    }
+    if (data.startAt && data.endAt && data.endAt <= data.startAt) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'End date must be after start date',
+        path: ['endAt'],
+      })
+    }
   })
 
 export const emailSchema = z.object({
@@ -244,7 +187,7 @@ export const emailSchema = z.object({
   text: z.string(),
 })
 
-export const appointmentSchema = z.object({
+const appointmentSchema = z.object({
   notificationId: z.number().int().positive().min(1),
   userId: z.string(),
   notificationMessage: z.string(),
@@ -260,11 +203,11 @@ export const createAppointmentSchema = appointmentSchema.omit({
 
 export const updateAppointmentStatusSchema = z.object({
   notificationId: z.number().int().positive().min(1),
-  notificationRead: z.boolean(),
+  notificationRead: z.boolean().nullable(),
   stallNumber: z.number().int().positive().min(1),
 })
 
-export const paymentSchema = z.object({
+const paymentSchema = z.object({
   paymentId: z.string(),
   stallId: z.number().int().positive(),
   userId: z.string(),
@@ -284,10 +227,6 @@ export const paymentSchema = z.object({
 
 export type PaymentRecord = z.infer<typeof paymentSchema>
 
-export type CreatePaymentUtilityRequest = z.infer<
-  typeof createPaymentUtilitySchema
->
-
 export type RawPaymentRecord = {
   paymentId: string
   stallId: number
@@ -303,26 +242,20 @@ export type RawPaymentRecord = {
   } | null
 }
 
-export const createPaymentIntentSchema = z.object({
-  amount: z.number().positive(),
-  stallId: z.number(),
-  userId: z.string(),
-})
-
-export type CreatePaymentIntentRequest = z.infer<
-  typeof createPaymentIntentSchema
->
-
 export const paymentIntentSchema = z.object({
-  amount: z.number(),
-  stallId: z.number(),
-  userId: z.string(),
+  stallId: z.number().int().positive(),
+  billId: z.string().min(1).optional(),
 })
 
 export type PaymentIntentRequest = z.infer<typeof paymentIntentSchema>
 
+export const confirmPaymentSchema = z.object({
+  paymentIntentId: z.string().min(1),
+})
+
 export type PaymentIntentResponse = {
   clientSecret: string
+  amount: number
 }
 
 export type PaymentNotification = {
@@ -332,12 +265,6 @@ export type PaymentNotification = {
   appointmentDate: Date
   stallNumber?: number
   userId?: string | number
-}
-
-export type PaymentIntentParams = {
-  amount: number
-  stallId: number
-  userId: string
 }
 
 export const createPaymentRecordSchema = z.object({
@@ -350,29 +277,9 @@ export const createPaymentRecordSchema = z.object({
   paymentDate: z.string(),
 })
 
-export const updatePaymentStatusSchema = z.object({
-  paymentId: z.string(),
-  newPaymentId: z.string(),
-  paymentStatus: z.boolean(),
-})
-
-export type UpdatePaymentStatusRequest = z.infer<
-  typeof updatePaymentStatusSchema
->
-
 export type CreatePaymentRecordRequest = z.infer<
   typeof createPaymentRecordSchema
 >
-
-export const createPaymentUtilitySchema = z.object({
-  paymentId: z.string(),
-  stallId: z.number(),
-  userId: z.string(),
-  paymentAmount: z.string(),
-  paymentType: z.string(),
-  paymentStatus: z.boolean(),
-  paymentDate: z.string(),
-})
 
 const utilitiesType = ['water', 'electric', 'rental'] as const
 
@@ -392,11 +299,3 @@ export const stallUtilitiesFormSchema = z.object({
 })
 
 export type StallUtilitiesFormValues = z.input<typeof stallUtilitiesFormSchema>
-
-export const emailSendSchema = z.object({
-  user: z.object({
-    email: z.email(),
-    id: z.string(),
-  }),
-  url: z.url(),
-})

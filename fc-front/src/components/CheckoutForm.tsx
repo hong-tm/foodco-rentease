@@ -1,5 +1,6 @@
 import { PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js'
-import { toast } from 'sonner'
+
+import { toast } from '@/components/ui/toast'
 
 import { Button } from './ui/button'
 
@@ -51,7 +52,7 @@ export default function CheckoutForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="type-section-title mb-4 tabular-nums">
+      <div className="mb-4 text-lg font-semibold">
         Amount to pay: RM{amount.toFixed(2)}
       </div>
       <PaymentElement />

@@ -4,7 +4,10 @@ import { z } from 'zod/v4'
 
 import { Feedback as FeedbackTable } from '../db/userModel.js'
 import type { AuthType } from '../lib/auth.js'
-import { createFeedbackSchema } from '../lib/sharedType.js'
+import {
+  createFeedbackSchema,
+  restoreFeedbackSchema,
+} from '../lib/sharedType.js'
 import { tryCatch } from '../lib/try-catch.js'
 import { adminVerify } from '../lib/verifyuser.js'
 
@@ -47,9 +50,36 @@ export const feedbacksRoute = new Hono<AuthType>()
       return c.json({ feedback: feedback }, 201)
     },
   )
+  .post(
+    '/restore',
+    adminVerify(),
+    zValidator('json', restoreFeedbackSchema, (result, c) => {
+      if (!result.success) {
+        return c.json({ message: 'Invalid feedback data!' }, 400)
+      }
+    }),
+    async (c) => {
+      const { data: feedback, error } = await tryCatch(
+        FeedbackTable.create({
+          ...c.req.valid('json'),
+          feedbackContent: c.req.valid('json').feedbackContent ?? undefined,
+        }),
+      )
+
+      if (error) {
+        c.var.logger.error(
+          { cause: error.cause, message: error.message },
+          'Restore Feedback Error',
+        )
+        return c.json({ message: 'Internal Server Error!' }, 500)
+      }
+
+      return c.json({ feedback: feedback }, 201)
+    },
+  )
   .delete(
     '/:id',
-    zValidator('param', z.object({ id: z.number() }), (result, c) => {
+    zValidator('param', z.object({ id: z.coerce.number() }), (result, c) => {
       if (!result.success) {
         return c.json({ message: 'Invalid feedback id!' }, 400)
       }
@@ -130,29 +160,3 @@ export const feedbacksRoute = new Hono<AuthType>()
       200,
     )
   })
-
-// .get("/:id", (c) =>
-// {
-// 	const id = Number.parseInt(c.req.param("id"));
-// 	const feedback = fakeFeedback.find((feedback) => feedback.id === id);
-
-// 	if (!feedback)
-// 	{
-// 		return c.notFound();
-// 	}
-// 	return c.json({ feedback });
-// })
-
-// .put("/:id", zValidator("json", createFeedbackSchema), async (c) => {
-// 	const id = Number.parseInt(c.req.param("id"));
-// 	const index = fakeFeedback.findIndex((feedback) => feedback.id === id);
-
-// 	if (index === -1) {
-// 		return c.notFound();
-// 	}
-
-// 	const feedback = await c.req.valid("json");
-// 	fakeFeedback[index] = { ...feedback, id };
-
-// 	return c.json({ feedback: fakeFeedback[index] });
-// });

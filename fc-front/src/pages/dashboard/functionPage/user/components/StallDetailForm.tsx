@@ -2,11 +2,9 @@ import { useState } from 'react'
 import { useSession } from '@/api/adminApi'
 import { createAppointment, notificationsQueryKey } from '@/api/notificationApi'
 import type { StallFormProps } from '@/api/stallApi'
-import { VisuallyHidden } from '@radix-ui/react-visually-hidden'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { addDays, format } from 'date-fns'
+import { addDays, format, parseISO } from 'date-fns'
 import { CalendarIcon, Loader2Icon } from 'lucide-react'
-import { toast } from 'sonner'
 
 import { cn } from '@/lib/utils'
 
@@ -33,6 +31,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { toast } from '@/components/ui/toast'
 
 export default function StallDetailForm({
   stall,
@@ -106,9 +105,7 @@ export default function StallDetailForm({
         </Badge>
       </CardHeader>
       <CardContent className="pt-6 pb-0">
-        <CardTitle className="type-page-title mb-2">
-          {stall.stallName}
-        </CardTitle>
+        <CardTitle className="mb-2 text-2xl">{stall.stallName}</CardTitle>
         <CardDescription className="mb-6">
           {stall.description || 'No description available'}
         </CardDescription>
@@ -129,10 +126,12 @@ export default function StallDetailForm({
           </div>
           <div className="flex items-center justify-between">
             <span className="text-muted-foreground text-sm font-medium">
-              Owner:
+              Tenant:
             </span>
             <span className="text-sm font-semibold">
-              {stall.stallOwnerId?.name || 'No owner'}
+              {stall.rentStatus
+                ? (stall.stallOwnerId?.name ?? 'Leased')
+                : 'None'}
             </span>
           </div>
         </div>
@@ -142,38 +141,42 @@ export default function StallDetailForm({
           <div className="flex w-full flex-col items-center justify-between gap-4">
             <div className="flex w-full items-center justify-between">
               <span className="text-sm font-medium">Price:</span>
-              <span className="type-stat">RM {price.toFixed(2)}</span>
+              <span className="text-2xl font-bold">RM {price.toFixed(2)}</span>
             </div>
             <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  className={cn(
-                    'w-full justify-start text-left font-normal',
-                    !appointmentDate && 'text-muted-foreground',
-                  )}
-                >
-                  <CalendarIcon className="mr-2 h-4 w-4" />
-                  {appointmentDate ? (
-                    format(appointmentDate, 'PPP')
-                  ) : (
-                    <span>Pick a date</span>
-                  )}
-                </Button>
+              <PopoverTrigger
+                render={
+                  <Button
+                    variant="outline"
+                    className={cn(
+                      'w-full justify-start text-left font-normal',
+                      !appointmentDate && 'text-muted-foreground',
+                    )}
+                  />
+                }
+              >
+                <CalendarIcon className="mr-2 h-4 w-4" />
+                {appointmentDate ? (
+                  format(appointmentDate, 'PPP')
+                ) : (
+                  <span>Pick a date</span>
+                )}
               </PopoverTrigger>
               <PopoverContent
                 align="start"
                 className="flex w-auto flex-col space-y-2 p-2"
               >
                 <Select
+                  placeholder="Select"
                   onValueChange={(value) =>
+                    value &&
                     setAppointmentDate(addDays(new Date(), parseInt(value)))
                   }
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="Select" />
+                    <SelectValue />
                   </SelectTrigger>
-                  <SelectContent position="popper">
+                  <SelectContent>
                     <SelectItem value="0">Today</SelectItem>
                     <SelectItem value="1">Tomorrow</SelectItem>
                     <SelectItem value="3">In 3 days</SelectItem>
@@ -183,9 +186,17 @@ export default function StallDetailForm({
                 <div className="rounded-md border">
                   <Calendar
                     mode="single"
-                    selected={appointmentDate}
-                    onSelect={setAppointmentDate}
-                    disabled={(date) => date < new Date()}
+                    value={
+                      appointmentDate
+                        ? format(appointmentDate, 'yyyy-MM-dd')
+                        : null
+                    }
+                    onValueChange={(next) =>
+                      setAppointmentDate(
+                        typeof next === 'string' ? parseISO(next) : undefined,
+                      )
+                    }
+                    min={format(addDays(new Date(), 1), 'yyyy-MM-dd')}
                   />
                 </div>
               </PopoverContent>
@@ -207,9 +218,7 @@ export default function StallDetailForm({
           </div>
         )}
       </CardContent>
-      <VisuallyHidden>
-        <CardFooter></CardFooter>
-      </VisuallyHidden>
+      <CardFooter className="sr-only"></CardFooter>
     </Card>
   )
 }
