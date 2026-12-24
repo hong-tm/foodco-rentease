@@ -42,8 +42,10 @@
   },
   "devDependencies": {
     "@ianvs/prettier-plugin-sort-imports": "^4.7.1",
+    "@tanstack/oracles": "^0.0.1",
     "@types/node": "^20.19.43",
     "@types/pg": "^8.23.1",
+    "fast-check": "^4.11.1",
     "prettier": "^3.10.2",
     "ts-node": "^10.9.2",
     "tsx": "^4.23.15",
