@@ -405,3 +405,35 @@ code {
     --fade-end: var(--fade-size);
   }
 }
+
+.bg-line-path {
+  stroke-dasharray: 24 800;
+  stroke-dashoffset: 800;
+  opacity: 0;
+  animation: bg-line-flow 10s linear infinite;
+}
+
+@keyframes bg-line-flow {
+  0% {
+    stroke-dashoffset: 800;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-line-path {
+    animation: none;
+    opacity: 0.2;
+    stroke-dashoffset: 300;
+  }
+}

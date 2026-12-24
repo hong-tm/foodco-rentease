@@ -2,82 +2,49 @@ import { Hono } from 'hono'
 import { zValidator } from '@hono/zod-validator'
 import { z } from 'zod/v4'
 
-import {
-  Stall as StallTable,
-  StallTier as StallTierTable,
-  user as UserTable,
-} from '../db/userModel.js'
+import { Stall as StallTable, user as UserTable } from '../db/userModel.js'
 import type { AuthType } from '../lib/auth.js'
+import {
+  queryStallNumbers,
+  queryStallTierPrices,
+  queryStallsByOwner,
+  queryStallsForViewer,
+} from '../lib/queries.js'
+import { invalidateUserSessions } from '../lib/sessionCache.js'
 import { updateStallSchema } from '../lib/sharedType.js'
-import { canReadStallOwners, stallsVisibleTo } from '../lib/stallAccess.js'
+import { canReadStallOwnersSync } from '../lib/stallAccess.js'
 import { tryCatch } from '../lib/try-catch.js'
 import { adminVerify, requireSession } from '../lib/verifyuser.js'
 
 export const stallsRoute = new Hono<AuthType>()
   .get('/', requireSession(), async (c) => {
-    const stalls = await StallTable.findAll({
-      order: ['stallNumber'],
-      include: [
-        {
-          association: 'stallTierNumber',
-        },
-        {
-          association: 'stallOwnerId',
-        },
-      ],
-    })
-
+    const stalls = await queryStallsForViewer(c.var.user)
     if (!stalls) {
       return c.json({ message: 'Stalls not found!' }, 404)
     }
-
-    return c.json({ stall: await stallsVisibleTo(c.var.user, stalls) }, 200)
+    return c.json({ stall: stalls }, 200)
   })
   .get('/numbers', async (c) => {
-    const stalls = await StallTable.findAll({
-      attributes: ['stallNumber'],
-      order: ['stallNumber'],
-    })
-
-    return c.json(
-      { stallNumbers: stalls.map((stall) => stall.stallNumber) },
-      200,
-    )
+    const stallNumbers = await queryStallNumbers()
+    return c.json({ stallNumbers }, 200)
   })
   .get('/tierPrices', async (c) => {
-    const tierPrice = await StallTierTable.findAll()
-
+    const tierPrice = await queryStallTierPrices()
     if (!tierPrice) {
       return c.json({ message: 'Tier prices not found!' }, 404)
     }
-
-    const validatedTierPrice = tierPrice.map((row) => row.get({ plain: true }))
-
-    return c.json({ tierPrice: validatedTierPrice }, 200)
+    return c.json({ tierPrice }, 200)
   })
   .get('/current-vacancy', requireSession(), async (c) => {
-    const allStalls = await StallTable.findAll({
-      order: ['stallNumber'],
-      include: [
-        {
-          association: 'stallTierNumber',
-        },
-        {
-          association: 'stallOwnerId',
-        },
-      ],
-    })
-
+    const allStalls = await queryStallsForViewer(c.var.user)
     const rentedStalls = allStalls.filter((stall) => stall.rentStatus)
-
     if (!rentedStalls) {
       return c.json({ message: 'Rented stalls not found!' }, 404)
     }
-
     return c.json(
       {
         totalStalls: allStalls.length,
-        stalls: await stallsVisibleTo(c.var.user, rentedStalls),
+        stalls: rentedStalls,
       },
       200,
     )
@@ -86,35 +53,16 @@ export const stallsRoute = new Hono<AuthType>()
     const stallOwner = c.req.param('stallOwner')
     const viewer = c.var.user
 
-    if (viewer.id !== stallOwner && !(await canReadStallOwners(viewer))) {
+    if (viewer.id !== stallOwner && !canReadStallOwnersSync(viewer)) {
       return c.json({ message: 'You can only view your own stalls.' }, 403)
     }
 
-    const user = await UserTable.findByPk(stallOwner)
-    if (!user) {
+    const result = await queryStallsByOwner(stallOwner)
+    if (!result) {
       return c.json({ message: 'User not found' }, 404)
     }
 
-    const stalls = await StallTable.findAll({
-      where: {
-        stallOwner: stallOwner,
-      },
-      include: [
-        {
-          association: 'stallTierNumber',
-        },
-        {
-          association: 'user',
-        },
-      ],
-      order: [['stallNumber', 'ASC']],
-    })
-
-    if (!stalls) {
-      return c.json({ message: 'Stalls not found!' }, 404)
-    }
-
-    return c.json({ stalls, user }, 200)
+    return c.json(result, 200)
   })
   .post(
     '/:stallId',
@@ -170,7 +118,10 @@ export const stallsRoute = new Hono<AuthType>()
         return c.json({ message: 'Internal Server Error' }, 500)
       }
 
-      if (tenant?.role === 'user') await tenant.update({ role: 'rental' })
+      if (tenant?.role === 'user') {
+        await tenant.update({ role: 'rental' })
+        invalidateUserSessions(tenant.id)
+      }
 
       return c.json({ stall: updatedStall }, 200)
     },

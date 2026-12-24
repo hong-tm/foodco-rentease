@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import {
   confirmPayment,
+  getStripePromise,
   paymentsQueryKey,
-  stripePromise,
 } from '@/api/paymentApi'
 import {
   Elements,
@@ -221,7 +221,7 @@ export default function PaymentModal({
             <DrawerDescription>Payment for Stall #{stallId}</DrawerDescription>
           </DrawerHeader>
           <div className="mx-6 mb-2 flex flex-col gap-4">
-            <Elements stripe={stripePromise} options={options}>
+            <Elements stripe={getStripePromise()} options={options}>
               <CheckoutForm amount={amount} onClose={onClose} />
             </Elements>
           </div>
@@ -242,7 +242,7 @@ export default function PaymentModal({
           <DialogTitle>Payment Details</DialogTitle>
           <DialogDescription>Payment for Stall #{stallId}</DialogDescription>
         </DialogHeader>
-        <Elements stripe={stripePromise} options={options}>
+        <Elements stripe={getStripePromise()} options={options}>
           <CheckoutForm amount={amount} onClose={onClose} />
         </Elements>
       </DialogContent>

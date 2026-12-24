@@ -1,11 +1,11 @@
 import * as React from 'react'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useSession } from '@/api/adminApi'
-import { useNotificationRows } from '@/db/collections'
+import { getAllNotificationQueryOptions } from '@/api/notificationApi'
 import { NavMain } from '@/pages/dashboard/components/nav-main'
 import { NavSecondary } from '@/pages/dashboard/components/nav-secondary'
 import { NavUser } from '@/pages/dashboard/components/nav-user'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import {
   CalendarClockIcon,
@@ -60,19 +60,18 @@ export default function UserDashboardSidebar({
 }: React.ComponentProps<typeof Sidebar>) {
   const queryClient = useQueryClient()
   const { data: session, isLoading, error, refetch } = useSession()
-  const [currentSession, setCurrentSession] = useState<SessionData | null>(null)
 
   const navigate = useNavigate()
 
-  const { data: notifications } = useNotificationRows(
-    session?.user?.role === 'admin',
-  )
+  const { data: notifications } = useQuery({
+    ...getAllNotificationQueryOptions,
+    enabled: session?.user?.role === 'admin',
+  })
   const pendingAppointments =
     notifications?.filter((n) => n.notificationRead === null).length ?? 0
 
-  useEffect(() => {
-    if (session?.user) {
-      const typedSession: SessionData = {
+  const currentSession: SessionData | null = session?.user
+    ? {
         user: {
           id: session.user.id,
           name: session.user.name,
@@ -81,14 +80,11 @@ export default function UserDashboardSidebar({
           image: session.user.image === null ? undefined : session.user.image,
         },
         session: {
-          impersonatedBy: session.session?.impersonatedBy ? true : false,
+          impersonatedBy: Boolean(session.session?.impersonatedBy),
         },
       }
-      setCurrentSession(typedSession)
-    }
-  }, [session])
+    : null
 
-  // Handle showing toast for errors or unavailable user data
   useEffect(() => {
     if (error) {
       toast.error('An error occurred: ' + error)
@@ -160,14 +156,6 @@ export default function UserDashboardSidebar({
   const userAvatar = user.image || '/default-avatar.png'
   const userEmail = user.email || 'No Email'
   const userImpernate = userSession.impersonatedBy || false
-
-  // Preload user avatar image
-  preloadImage(userAvatar)
-
-  function preloadImage(url: string) {
-    const img = new Image()
-    img.src = url
-  }
 
   const impersonateButton = userImpernate ? (
     <Button
