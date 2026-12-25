@@ -1,0 +1,26 @@
+{
+  "skills": {
+    "migrate-radix-to-base": {
+      "commit": "c666d3cf934de461faf5ebfb24717cf06ab3bbd5",
+      "computedHash": "7644de21e9aa533904def58c30f809ae6574c3cabc6396ab8b03dee751e8ffbe",
+      "skillPath": "skills/migrate-radix-to-base/SKILL.md",
+      "source": "shadcn-ui/ui",
+      "sourceType": "github"
+    },
+    "shadcn": {
+      "commit": "c666d3cf934de461faf5ebfb24717cf06ab3bbd5",
+      "computedHash": "837ecde5b9364a0fd9b8c422c00476e7b3e962d94d6380d6a203d5b6913463ed",
+      "skillPath": "skills/shadcn/SKILL.md",
+      "source": "shadcn-ui/ui",
+      "sourceType": "github"
+    },
+    "ui-sdk": {
+      "commit": "c0159a7b85296523d00d1b33225af871ec8062c1",
+      "computedHash": "b316d843f5df789e165e96480db271b85e0b76dbc597cf839f9fb48692068e41",
+      "skillPath": "packages/core/skills/ui-sdk/SKILL.md",
+      "source": "vercel-labs/ui",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

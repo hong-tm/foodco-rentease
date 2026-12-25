@@ -1,10 +1,10 @@
-'use client'
-
 import * as React from 'react'
+import {
+  ToggleGroup as ToggleGroupPrimitive,
+  Toggle as TogglePrimitive,
+} from '@ui-sdk/react/toggle'
 import { type VariantProps } from 'class-variance-authority'
-import { ToggleGroup as ToggleGroupPrimitive } from 'radix-ui'
-
-import { cn } from '@/lib/utils'
+import { cn } from 'cn'
 
 import { toggleVariants } from '@/components/ui/toggle'
 
@@ -19,15 +19,23 @@ function ToggleGroup({
   className,
   variant,
   size,
+  spacing = 0,
+  orientation = 'horizontal',
   children,
   ...props
-}: React.ComponentProps<typeof ToggleGroupPrimitive.Root> &
-  VariantProps<typeof toggleVariants>) {
+}: Omit<React.ComponentProps<typeof ToggleGroupPrimitive>, 'children'> & {
+  children?: React.ReactNode
+} & VariantProps<typeof toggleVariants> & {
+    spacing?: number
+    orientation?: 'horizontal' | 'vertical'
+  }) {
   return (
-    <ToggleGroupPrimitive.Root
-      data-slot="toggle-group"
+    <ToggleGroupPrimitive
       data-variant={variant}
       data-size={size}
+      data-spacing={spacing}
+      orientation={orientation}
+      style={{ '--gap': spacing } as React.CSSProperties}
       className={cn(
         'group/toggle-group flex w-fit items-center rounded-md data-[variant=outline]:shadow-xs',
         className,
@@ -37,7 +45,7 @@ function ToggleGroup({
       <ToggleGroupContext.Provider value={{ variant, size }}>
         {children}
       </ToggleGroupContext.Provider>
-    </ToggleGroupPrimitive.Root>
+    </ToggleGroupPrimitive>
   )
 }
 
@@ -47,13 +55,12 @@ function ToggleGroupItem({
   variant,
   size,
   ...props
-}: React.ComponentProps<typeof ToggleGroupPrimitive.Item> &
+}: React.ComponentProps<typeof TogglePrimitive> &
   VariantProps<typeof toggleVariants>) {
   const context = React.useContext(ToggleGroupContext)
 
   return (
-    <ToggleGroupPrimitive.Item
-      data-slot="toggle-group-item"
+    <TogglePrimitive
       data-variant={context.variant || variant}
       data-size={context.size || size}
       className={cn(
@@ -67,7 +74,7 @@ function ToggleGroupItem({
       {...props}
     >
       {children}
-    </ToggleGroupPrimitive.Item>
+    </TogglePrimitive>
   )
 }
 

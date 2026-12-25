@@ -96,3 +96,5 @@ if (error) {
 export default env!
 
 export const allowedOrigins = env!.ALLOWED_ORIGINS.split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean)

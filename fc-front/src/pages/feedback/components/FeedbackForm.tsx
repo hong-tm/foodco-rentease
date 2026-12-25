@@ -11,9 +11,9 @@ import {
   SmileIcon,
 } from 'lucide-react'
 import { useForm } from 'react-hook-form'
-import { toast } from 'sonner'
-import { twMerge } from 'tailwind-merge'
 import { z } from 'zod/v4'
+
+import { cn } from '@/lib/utils'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -25,6 +25,7 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Textarea } from '@/components/ui/textarea'
+import { toast } from '@/components/ui/toast'
 
 import { StallCombobox } from '../../dashboard/components/StallCombobox'
 
@@ -75,7 +76,7 @@ export const FeedbackForm = ({
   }
 
   return (
-    <div className={twMerge('flex w-full flex-col px-12 md:px-0', className)}>
+    <div className={cn('flex w-full flex-col px-12 md:px-0', className)}>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <div className="grid gap-4">
@@ -102,7 +103,7 @@ export const FeedbackForm = ({
                               field.onChange(newHappiness) // Sync with react-hook-form
                             }}
                             variant="ghost"
-                            className={twMerge(
+                            className={cn(
                               happiness === e.happiness
                                 ? e.happiness === 4
                                   ? 'bg-positive-soft stroke-positive-ink hover:scale-125'

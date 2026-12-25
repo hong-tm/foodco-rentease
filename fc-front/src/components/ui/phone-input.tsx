@@ -86,21 +86,23 @@ const CountrySelect = ({
 
   return (
     <Popover>
-      <PopoverTrigger asChild>
-        <Button
-          type="button"
-          variant={'outline'}
-          className={cn('flex gap-1 rounded-s-lg rounded-e-none px-3')}
-          disabled={disabled}
-        >
-          <FlagComponent country={value} countryName={value} />
-          <ChevronsUpDownIcon
-            className={cn(
-              '-mr-2 h-4 w-4 opacity-50',
-              disabled ? 'hidden' : 'opacity-100',
-            )}
+      <PopoverTrigger
+        render={
+          <Button
+            type="button"
+            variant={'outline'}
+            className={cn('flex gap-1 rounded-s-lg rounded-e-none px-3')}
+            disabled={disabled}
           />
-        </Button>
+        }
+      >
+        <FlagComponent country={value} countryName={value} />
+        <ChevronsUpDownIcon
+          className={cn(
+            '-mr-2 h-4 w-4 opacity-50',
+            disabled ? 'hidden' : 'opacity-100',
+          )}
+        />
       </PopoverTrigger>
       <PopoverContent className="w-[300px] p-0">
         <Command>

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { ProgressCircle } from '@/components/ui/progress-circle'
+import { ToastContent, ToastTitle, toast } from '@/components/ui/toast'
 import { createUndoWindow } from '@/components/undo-window'
 
 const UNDO_WINDOW_MS = 5_000
@@ -53,13 +53,9 @@ function UndoToastContent({
   }
 
   return (
-    <div
-      data-slot="undo-toast"
-      role="status"
-      className="bg-popover text-popover-foreground border-border flex w-(--width) items-center gap-3 rounded-lg border p-3 pl-4 shadow-lg"
-    >
+    <ToastContent data-slot="undo-toast" className="w-full p-3 pl-4">
       <ProgressCircle value={progress} />
-      <span className="flex-1 text-sm">{message}</span>
+      <ToastTitle className="flex-1 font-normal">{message}</ToastTitle>
       <Button
         size="sm"
         variant="outline"
@@ -69,7 +65,7 @@ function UndoToastContent({
       >
         {rewinding ? 'Restored' : 'Undo'}
       </Button>
-    </div>
+    </ToastContent>
   )
 }
 
@@ -111,8 +107,11 @@ export function offerUndo(
     toast.error(failed)
   })
 
-  toast.custom(
-    () => (
+  toast({
+    id: toastId,
+    title: message,
+    duration: Infinity,
+    data: (
       <UndoToastContent
         message={message}
         startedAt={startedAt}
@@ -126,6 +125,5 @@ export function offerUndo(
         }}
       />
     ),
-    { id: toastId, duration: Infinity, unstyled: true },
-  )
+  })
 }

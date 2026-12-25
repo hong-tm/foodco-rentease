@@ -1,17 +1,17 @@
-'use client'
-
 import * as React from 'react'
-import { Avatar as AvatarPrimitive } from 'radix-ui'
-
-import { cn } from '@/lib/utils'
+import {
+  AvatarFallback as AvatarFallbackPrimitive,
+  AvatarImage as AvatarImagePrimitive,
+  Avatar as AvatarRoot,
+} from '@ui-sdk/react/avatar'
+import { cn } from 'cn'
 
 function Avatar({
   className,
   ...props
-}: React.ComponentProps<typeof AvatarPrimitive.Root>) {
+}: React.ComponentProps<typeof AvatarRoot>) {
   return (
-    <AvatarPrimitive.Root
-      data-slot="avatar"
+    <AvatarRoot
       className={cn(
         'relative flex size-8 shrink-0 overflow-hidden rounded-full',
         className,
@@ -24,10 +24,9 @@ function Avatar({
 function AvatarImage({
   className,
   ...props
-}: React.ComponentProps<typeof AvatarPrimitive.Image>) {
+}: React.ComponentProps<typeof AvatarImagePrimitive>) {
   return (
-    <AvatarPrimitive.Image
-      data-slot="avatar-image"
+    <AvatarImagePrimitive
       className={cn('aspect-square size-full', className)}
       {...props}
     />
@@ -37,10 +36,9 @@ function AvatarImage({
 function AvatarFallback({
   className,
   ...props
-}: React.ComponentProps<typeof AvatarPrimitive.Fallback>) {
+}: React.ComponentProps<typeof AvatarFallbackPrimitive>) {
   return (
-    <AvatarPrimitive.Fallback
-      data-slot="avatar-fallback"
+    <AvatarFallbackPrimitive
       className={cn(
         'bg-muted flex size-full items-center justify-center rounded-full',
         className,

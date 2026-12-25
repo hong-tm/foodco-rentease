@@ -34,7 +34,7 @@ function StatTab({
       value={value}
       className={cn(
         'h-auto flex-col items-start gap-0.5 rounded-none border-0 border-b-2 border-transparent bg-transparent px-4 py-3 text-left whitespace-normal shadow-none md:px-5',
-        'hover:bg-accent/60 data-[state=active]:border-primary dark:data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none dark:data-[state=active]:bg-transparent',
+        'hover:bg-accent/60 data-[selected]:border-primary dark:data-[selected]:border-primary data-[selected]:bg-transparent data-[selected]:shadow-none dark:data-[selected]:bg-transparent',
       )}
     >
       <span className="type-meta text-muted-foreground">{label}</span>
@@ -175,8 +175,11 @@ export default function IncomePanel({ className }: { className?: string }) {
           />
           <p className="type-meta text-muted-foreground flex justify-between gap-3">
             <span>Paid rent per month</span>
-            <Button variant="quiet" asChild>
-              <Link to="/dashboard/admin-report">Open report</Link>
+            <Button
+              variant="quiet"
+              render={<Link to="/dashboard/admin-report" />}
+            >
+              Open report
             </Button>
           </p>
         </TabsContent>
@@ -205,8 +208,11 @@ export default function IncomePanel({ className }: { className?: string }) {
                 'All bills are paid'
               )}
             </span>
-            <Button variant="quiet" asChild>
-              <Link to="/dashboard/stall-payment">Review bills</Link>
+            <Button
+              variant="quiet"
+              render={<Link to="/dashboard/stall-payment" />}
+            >
+              Review bills
             </Button>
           </p>
         </TabsContent>

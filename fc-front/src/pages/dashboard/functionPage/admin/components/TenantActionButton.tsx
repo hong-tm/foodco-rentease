@@ -3,11 +3,11 @@ import { sendReminderEmail } from '@/api/adminApi'
 import { ResponsiveAlertDialog } from '@/pages/dashboard/components/ResponsiveAlertDialog'
 import { useMutation } from '@tanstack/react-query'
 import { MailIcon } from 'lucide-react'
-import { toast } from 'sonner'
 
 import { cn } from '@/lib/utils'
 
 import { Button } from '@/components/ui/button'
+import { toast } from '@/components/ui/toast'
 
 type UserAction = {
   userName: string

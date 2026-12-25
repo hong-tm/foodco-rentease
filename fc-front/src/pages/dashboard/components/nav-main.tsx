@@ -38,17 +38,17 @@ export function NavMain({
             {group.items.map((item) => (
               <SidebarMenuItem key={item.url}>
                 <SidebarMenuButton
-                  asChild
                   tooltip={item.title}
                   isActive={pathname === item.url}
+                  render={
+                    <Link
+                      to={item.url}
+                      onClick={() => isMobile && setOpenMobile(false)}
+                    />
+                  }
                 >
-                  <Link
-                    to={item.url}
-                    onClick={() => isMobile && setOpenMobile(false)}
-                  >
-                    <item.icon />
-                    <span>{item.title}</span>
-                  </Link>
+                  <item.icon />
+                  <span>{item.title}</span>
                 </SidebarMenuButton>
                 {item.badge ? (
                   <SidebarMenuBadge className="bg-brand-soft text-brand-ink rounded-full">

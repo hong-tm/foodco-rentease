@@ -5,8 +5,9 @@
 # Rollback: /www/wwwroot/foodco.nullsoul.com/{webpage,dist}.bak-<stamp>
 set -euo pipefail
 
-SSH="ssh -i ~/.ssh/omo_key -o IdentitiesOnly=yes -o ConnectTimeout=15"
-HOST=root@2a13:a5c7:2000:100::103
+# Host, user and key live in the ~/.ssh/config alias, not in this public repo.
+SSH="ssh"
+HOST=${FOODCO_PROD_HOST:-foodco-prod}
 REMOTE_DIR=/www/wwwroot/foodco.nullsoul.com
 STAMP=$(date +%Y%m%d-%H%M%S)
 

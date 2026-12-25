@@ -1,5 +1,6 @@
 import { PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js'
-import { toast } from 'sonner'
+
+import { toast } from '@/components/ui/toast'
 
 import { Button } from './ui/button'
 

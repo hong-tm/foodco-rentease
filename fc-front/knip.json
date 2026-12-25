@@ -13,18 +13,14 @@
   "ignoreDependencies": [
     "fc-front",
     "@better-fetch/fetch",
-    "@radix-ui/react-icons",
     "@tabler/icons-react",
     "blurhash",
-    "embla-carousel-react",
     "icons-react",
-    "input-otp",
     "lodash",
     "mariadb",
     "motion",
     "react-blurhash",
     "react-phone-number-input",
-    "react-resizable-panels",
     "vite-plugin-oxlint",
     "rollup-plugin-visualizer"
   ],

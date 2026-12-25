@@ -61,7 +61,7 @@
     "fc-front/src/pages/dashboard/components/BlurhashComponent.tsx": 2,
     "fc-front/src/pages/dashboard/components/PaymentType.tsx": 1,
     "fc-front/src/pages/dashboard/components/ResponsiveAlertDialog.tsx": 1,
-    "fc-front/src/pages/dashboard/components/StallCombobox.tsx": 2,
+    "fc-front/src/pages/dashboard/components/StallCombobox.tsx": 1,
     "fc-front/src/pages/dashboard/components/StallDialog.tsx": 1,
     "fc-front/src/pages/dashboard/components/StallFloorPlan.tsx": 6,
     "fc-front/src/pages/dashboard/components/UpdateProfileButton.tsx": 1,

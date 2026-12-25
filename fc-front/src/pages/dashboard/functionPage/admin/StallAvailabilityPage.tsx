@@ -146,6 +146,10 @@ export function StallAvailabilityPage() {
     .filter((stall) => !stall.rentStatus)
     .map((stall) => stall.stallNumber)
     .sort((a, b) => a - b)
+  const firstFree =
+    [...stalls]
+      .sort((a, b) => a.stallNumber - b.stallNumber)
+      .find((stall) => !stall.rentStatus) ?? null
 
   const tiers = new Map<
     string,
@@ -170,15 +174,27 @@ export function StallAvailabilityPage() {
         title="Stall availability"
         actions={
           isAdmin ? (
-            <Button variant="outline" asChild className="max-md:h-11">
-              <Link to="/dashboard/admin-appointment">Stall appointments</Link>
+            <Button
+              variant="outline"
+              className="max-md:h-11"
+              render={<Link to="/dashboard/admin-appointment" />}
+            >
+              Stall appointments
+            </Button>
+          ) : firstFree ? (
+            <Button className="max-md:h-11" onClick={() => setOpen(firstFree)}>
+              Apply for a stall
             </Button>
           ) : null
         }
       >
         {data
           ? freeNumbers.length
-            ? `${freeNumbers.length} of ${stalls.length} stalls are free: ${joinList(freeNumbers)}.${isAdmin ? ` ${counts.followup} lease${counts.followup === 1 ? ' needs' : 's need'} follow-up.` : ''}`
+            ? `${freeNumbers.length} of ${stalls.length} stalls are free: ${joinList(freeNumbers)}.${
+                isAdmin
+                  ? ` ${counts.followup} lease${counts.followup === 1 ? ' needs' : 's need'} follow-up.`
+                  : ' Select a stall to apply.'
+              }`
             : `All ${stalls.length} stalls are let.`
           : 'Loading the food court.'}
       </PageHeader>

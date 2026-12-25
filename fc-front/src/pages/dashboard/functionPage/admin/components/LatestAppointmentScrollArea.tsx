@@ -60,8 +60,11 @@ export default function LatestAppointmentScrollArea({
         title="Upcoming appointments"
         meta={`${rows.length} coming up, ${waiting} pending`}
         action={
-          <Button variant="quiet" asChild>
-            <Link to="/dashboard/admin-appointment">View all</Link>
+          <Button
+            variant="quiet"
+            render={<Link to="/dashboard/admin-appointment" />}
+          >
+            View all
           </Button>
         }
       />
@@ -126,8 +129,12 @@ export default function LatestAppointmentScrollArea({
         </ul>
       ) : null}
       {more > 0 ? (
-        <Button variant="quiet" asChild className="self-start">
-          <Link to="/dashboard/admin-appointment">+{more} more</Link>
+        <Button
+          variant="quiet"
+          className="self-start"
+          render={<Link to="/dashboard/admin-appointment" />}
+        >
+          +{more} more
         </Button>
       ) : null}
     </Panel>

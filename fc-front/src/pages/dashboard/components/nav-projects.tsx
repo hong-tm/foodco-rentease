@@ -41,18 +41,14 @@ export function NavProjects({
       <SidebarMenu>
         {projects.map((item) => (
           <SidebarMenuItem key={item.name}>
-            <SidebarMenuButton asChild>
-              <Link to={item.url}>
-                <item.icon />
-                <span>{item.name}</span>
-              </Link>
+            <SidebarMenuButton render={<Link to={item.url} />}>
+              <item.icon />
+              <span>{item.name}</span>
             </SidebarMenuButton>
             <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <SidebarMenuAction showOnHover>
-                  <MoreHorizontalIcon />
-                  {/* <span className="sr-only">More</span> */}
-                </SidebarMenuAction>
+              <DropdownMenuTrigger render={<SidebarMenuAction showOnHover />}>
+                <MoreHorizontalIcon />
+                {/* <span className="sr-only">More</span> */}
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 className="w-48"

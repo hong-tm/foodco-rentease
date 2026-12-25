@@ -42,8 +42,8 @@ function Trend({
     <div className="flex min-w-0 flex-col gap-2 p-4 md:p-5">
       <div className="flex items-start justify-between gap-3">
         <h2 className="type-section">{title}</h2>
-        <Button variant="quiet" asChild>
-          <Link to={to}>{link}</Link>
+        <Button variant="quiet" render={<Link to={to} />}>
+          {link}
         </Button>
       </div>
       <div>

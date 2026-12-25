@@ -13,7 +13,6 @@ import {
 import type { StripeElementsOptions } from '@stripe/stripe-js'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { toast } from 'sonner'
 
 import { useIsMobile } from '@/hooks/use-mobile'
 
@@ -26,6 +25,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from '@/components/ui/drawer'
+import { toast } from '@/components/ui/toast'
 
 import { Button } from './ui/button'
 import {
@@ -226,8 +226,8 @@ export default function PaymentModal({
             </Elements>
           </div>
           <DrawerFooter className="pt-0">
-            <DrawerClose asChild>
-              <Button variant="ghost">Cancel</Button>
+            <DrawerClose render={<Button variant="ghost" />}>
+              Cancel
             </DrawerClose>
           </DrawerFooter>
         </DrawerContent>

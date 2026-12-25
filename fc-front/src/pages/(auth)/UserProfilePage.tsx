@@ -76,8 +76,12 @@ export default function UserProfilePage() {
                   <span className="text-muted-foreground">
                     Used with your email to sign in.
                   </span>
-                  <Button asChild variant="outline" size="sm">
-                    <Link to="/dashboard/change-password">Change password</Link>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    render={<Link to="/dashboard/change-password" />}
+                  >
+                    Change password
                   </Button>
                 </span>
               </Row>

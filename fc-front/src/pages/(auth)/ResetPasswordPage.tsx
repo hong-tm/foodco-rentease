@@ -4,7 +4,6 @@ import { resetPasswordFormSchema } from '@server/lib/sharedType'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Loader2Icon } from 'lucide-react'
 import { useForm } from 'react-hook-form'
-import { toast } from 'sonner'
 import { z } from 'zod/v4'
 
 import { authClient } from '@/lib/auth-client'
@@ -27,6 +26,7 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { PasswordInput } from '@/components/ui/passwod-input'
+import { toast } from '@/components/ui/toast'
 
 export default function ResetPasswordPage() {
   const form = useForm<z.infer<typeof resetPasswordFormSchema>>({

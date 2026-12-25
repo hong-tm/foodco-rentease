@@ -8,7 +8,6 @@ import { useMutation } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { format, parse } from 'date-fns'
 import { FileDownIcon, ReceiptIcon } from 'lucide-react'
-import { toast } from 'sonner'
 
 import { api } from '@/lib/api'
 import { formatDate, formatRM } from '@/lib/format'
@@ -50,6 +49,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { toast } from '@/components/ui/toast'
 import { PersonAvatar } from '@/components/person-avatar'
 
 type PaymentRecordsTableProps = {
@@ -258,16 +258,20 @@ export function PaymentRecordsTable({
             </EmptyHeader>
             {unbilledRent > 0 ? (
               <EmptyContent>
-                <Button asChild className="max-md:h-11">
-                  <Link to="/dashboard/stall-utilities">Pay first rent</Link>
+                <Button
+                  className="max-md:h-11"
+                  render={<Link to="/dashboard/stall-utilities" />}
+                >
+                  Pay first rent
                 </Button>
               </EmptyContent>
             ) : session?.user?.role !== 'admin' ? (
               <EmptyContent>
-                <Button asChild className="max-md:h-11">
-                  <Link to="/dashboard/user-appointment">
-                    Go to appointments
-                  </Link>
+                <Button
+                  className="max-md:h-11"
+                  render={<Link to="/dashboard/user-appointment" />}
+                >
+                  Go to appointments
                 </Button>
               </EmptyContent>
             ) : null}
@@ -396,7 +400,7 @@ export function PaymentRecordsTable({
                 {showMonthFilter ? (
                   <Select
                     value={selectedMonth}
-                    onValueChange={setSelectedMonth}
+                    onValueChange={(next) => next && setSelectedMonth(next)}
                   >
                     <SelectTrigger
                       aria-label="Filter by month"

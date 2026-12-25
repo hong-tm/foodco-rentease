@@ -97,7 +97,7 @@ export default function AdminAppointmentTable() {
             },
           ]}
         />
-        <Select value={month} onValueChange={setMonth}>
+        <Select value={month} onValueChange={(next) => next && setMonth(next)}>
           <SelectTrigger
             aria-label="Filter by month"
             className="w-44 max-md:h-11 max-md:w-full md:ml-auto"

@@ -155,10 +155,9 @@ export function FeedbackDisplayPage() {
           <TablePanel>
             <PanelToolbar>
               <ToggleGroup
-                type="single"
                 variant="outline"
-                value={level}
-                onValueChange={(next) => setLevel(next || 'all')}
+                value={[level]}
+                onValueChange={(next) => setLevel(next[0] ?? 'all')}
                 aria-label="Filter by rating"
                 className="max-lg:grid max-lg:w-full max-lg:grid-cols-2 max-lg:gap-2 max-lg:shadow-none"
               >
@@ -196,7 +195,10 @@ export function FeedbackDisplayPage() {
                   label="Search comments"
                   className="md:w-auto md:flex-1"
                 />
-                <Select value={stall} onValueChange={setStall}>
+                <Select
+                  value={stall}
+                  onValueChange={(next) => next && setStall(next)}
+                >
                   <SelectTrigger
                     aria-label="Filter by stall"
                     className="w-32 max-md:h-11 max-md:flex-1"

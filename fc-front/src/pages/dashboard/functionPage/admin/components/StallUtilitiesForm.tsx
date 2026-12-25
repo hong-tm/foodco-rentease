@@ -9,7 +9,6 @@ import {
 } from '@server/lib/sharedType'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
-import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { DateField } from '@/components/ui/date-field'
@@ -30,6 +29,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Spinner } from '@/components/ui/spinner'
+import { toast } from '@/components/ui/toast'
 
 export default function StallUtilitiesForm({
   onDone,
@@ -116,12 +116,13 @@ export default function StallUtilitiesForm({
                   onValueChange={(val) => {
                     onChange(val ? parseInt(val) : undefined)
                   }}
-                  value={value?.toString() || ''}
+                  value={value?.toString() ?? null}
+                  placeholder="Select a stall"
                   {...field}
                 >
                   <FormControl>
                     <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select a stall" />
+                      <SelectValue />
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
@@ -146,10 +147,15 @@ export default function StallUtilitiesForm({
             render={({ field: { onChange, value, ...field } }) => (
               <FormItem>
                 <FormLabel>Type</FormLabel>
-                <Select onValueChange={onChange} value={value || ''} {...field}>
+                <Select
+                  onValueChange={onChange}
+                  value={value || null}
+                  placeholder="Select utility type"
+                  {...field}
+                >
                   <FormControl>
                     <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select utility type" />
+                      <SelectValue />
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
@@ -177,7 +183,7 @@ export default function StallUtilitiesForm({
                     step="0.01"
                     min="0"
                     placeholder="Enter amount"
-                    value={field.value || ''}
+                    value={field.value ? String(field.value) : ''}
                     onChange={(e) => {
                       const value = e.target.value
                       field.onChange(

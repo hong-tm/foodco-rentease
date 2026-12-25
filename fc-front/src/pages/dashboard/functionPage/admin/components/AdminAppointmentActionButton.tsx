@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -62,35 +63,39 @@ export default function AdminAppointmentActionButton({
         </>
       ) : (
         <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Appointment actions"
-              className="size-8 max-md:size-11"
-            >
-              <EllipsisVerticalIcon className="h-4 w-4" />
-            </Button>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Appointment actions"
+                className="size-8 max-md:size-11"
+              />
+            }
+          >
+            <EllipsisVerticalIcon className="h-4 w-4" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuLabel>Appointment actions</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              onClick={() => setStatus(true)}
-              disabled={appointmentStatus === true}
-              className="flex items-center"
-            >
-              <CircleCheckBigIcon className="mr-2 h-4 w-4" />
-              Approve
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => setStatus(false)}
-              disabled={appointmentStatus === false}
-              className="flex items-center"
-            >
-              <CircleOffIcon className="mr-2 h-4 w-4" />
-              Reject
-            </DropdownMenuItem>
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Appointment actions</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onClick={() => setStatus(true)}
+                disabled={appointmentStatus === true}
+                className="flex items-center"
+              >
+                <CircleCheckBigIcon className="mr-2 h-4 w-4" />
+                Approve
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => setStatus(false)}
+                disabled={appointmentStatus === false}
+                className="flex items-center"
+              >
+                <CircleOffIcon className="mr-2 h-4 w-4" />
+                Reject
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
       )}

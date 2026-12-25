@@ -50,8 +50,8 @@ export default function Breadcrumbs() {
           {isLast ? (
             <BreadcrumbPage>{crumbName}</BreadcrumbPage>
           ) : (
-            <BreadcrumbLink asChild>
-              <Link to={currentLink}>{crumbName}</Link>
+            <BreadcrumbLink render={<Link to={currentLink} />}>
+              {crumbName}
             </BreadcrumbLink>
           )}
         </BreadcrumbItem>

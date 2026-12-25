@@ -1,7 +1,6 @@
 import { useSession } from '@/api/adminApi'
 import { Navigate, Outlet, useLocation } from '@tanstack/react-router'
 import Cookies from 'js-cookie'
-import { toast } from 'sonner'
 
 import { Separator } from '@/components/ui/separator'
 import {
@@ -9,6 +8,7 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from '@/components/ui/sidebar'
+import { toast } from '@/components/ui/toast'
 import { ModeToggle } from '@/components/mode-toggle'
 
 import { DashboardSkeleton } from './components/DashboardSkeleton'

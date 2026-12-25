@@ -1,7 +1,7 @@
 allowBuilds:
   esbuild: true
 overrides:
-  'zod': '4.6.6'
+  'zod': '4.6.7'
   '@opentelemetry/api': '1.9.1'
   '@tootallnate/once': '2.0.1'
   'brace-expansion': '1.1.21'

@@ -26,9 +26,6 @@ if (typeof document !== 'undefined') {
   document.addEventListener('keydown', remember, true)
 }
 
-export function returnFocus(event: Event) {
-  if (lastControl?.isConnected) {
-    event.preventDefault()
-    lastControl.focus()
-  }
+export function returnFocus() {
+  return lastControl?.isConnected ? lastControl : undefined
 }

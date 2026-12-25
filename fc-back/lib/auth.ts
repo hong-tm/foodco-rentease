@@ -29,7 +29,7 @@ export const auth = betterAuth({
   },
 
   plugins: [
-    openAPI(),
+    openAPI({ disableDefaultReference: env.NODE_ENV === 'production' }),
     oneTap(),
     adminPlugin({
       defaultRole: 'user',
@@ -88,13 +88,26 @@ export const auth = betterAuth({
     },
   },
   trustedOrigins: allowedOrigins,
+  disabledPaths:
+    env.NODE_ENV === 'production'
+      ? ['/open-api/generate-schema', '/reference']
+      : [],
   session: {
     expiresIn: 60 * 60 * 24 * 3, // 3 days
     updateAge: 60 * 60 * 12, // 1 days (every 1 days the session expiration is updated)
     cookieCache: {
       enabled: true,
       maxAge: 3 * 60, // 3 minutes
+      strategy: 'jwe',
     },
+  },
+  advanced: {
+    ipAddress: {
+      ipAddressHeaders: ['cf-connecting-ip', 'x-real-ip', 'x-forwarded-for'],
+    },
+    useSecureCookies:
+      env.NODE_ENV === 'production' ||
+      env.BETTER_AUTH_URL.startsWith('https://'),
   },
   rateLimit: {
     enabled: true,
