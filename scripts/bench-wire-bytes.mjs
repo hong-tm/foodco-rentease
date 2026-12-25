@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -733,8 +733,11 @@ async function runSingleJourney(browser, journey, states, opts, onAuthRequest) {
   const pageErrors = []
   let tracker = null
   try {
+    const recordPageError = (e) => {
+      if (!e.message.includes('[Cloudflare Turnstile]')) pageErrors.push(e.message)
+    }
     let page = await context.newPage()
-    page.on('pageerror', (e) => pageErrors.push(e.message))
+    page.on('pageerror', recordPageError)
     let cdp = await context.newCDPSession(page)
     await cdp.send('Network.enable')
     tracker = createNetworkTracker(cdp, baseOrigin, onAuthRequest)
@@ -768,7 +771,7 @@ async function runSingleJourney(browser, journey, states, opts, onAuthRequest) {
       await page.close()
 
       page = await context.newPage()
-      page.on('pageerror', (e) => pageErrors.push(e.message))
+      page.on('pageerror', recordPageError)
       cdp = await context.newCDPSession(page)
       await cdp.send('Network.enable')
       tracker = createNetworkTracker(cdp, baseOrigin, onAuthRequest)
@@ -1154,9 +1157,24 @@ function printComparison(baseline, current) {
 
 function manageVerifyServer(opts) {
   const runDir = process.env.FOODCO_VERIFY_RUN ?? `/tmp/foodco-bench-${process.pid}`
+  const customEvidence = Boolean(process.env.FOODCO_VERIFY_EVIDENCE)
   const evidenceDir = process.env.FOODCO_VERIFY_EVIDENCE ?? `${runDir}-evidence`
   const pgPort = process.env.FOODCO_PG_PORT ?? '55452'
   const appPort = process.env.FOODCO_APP_PORT ?? '3120'
+  if (!opts.noBuild) {
+    const buildEnv = { ...process.env }
+    delete buildEnv.NODE_ENV
+    execFileSync('pnpm', ['-C', join(ROOT, 'fc-front'), 'build'], {
+      cwd: ROOT,
+      env: buildEnv,
+      stdio: 'inherit',
+    })
+    execFileSync('pnpm', ['-C', join(ROOT, 'fc-back'), 'build'], {
+      cwd: ROOT,
+      env: buildEnv,
+      stdio: 'inherit',
+    })
+  }
   const env = {
     ...process.env,
     FOODCO_VERIFY_RUN: runDir,
@@ -1164,8 +1182,7 @@ function manageVerifyServer(opts) {
     FOODCO_PG_PORT: pgPort,
     FOODCO_APP_PORT: appPort,
   }
-  const launchArgs = opts.noBuild ? ['--no-build'] : []
-  execFileSync(join(VERIFY_SCRIPTS, 'launch.sh'), launchArgs, { cwd: ROOT, env, stdio: 'inherit' })
+  execFileSync(join(VERIFY_SCRIPTS, 'launch.sh'), ['--no-build'], { cwd: ROOT, env, stdio: 'inherit' })
   let tornDown = false
   const teardown = () => {
     if (tornDown) return
@@ -1173,6 +1190,11 @@ function manageVerifyServer(opts) {
     try {
       execFileSync(join(VERIFY_SCRIPTS, 'teardown.sh'), [], { cwd: ROOT, env, stdio: 'inherit' })
     } catch {}
+    if (!customEvidence) {
+      try {
+        rmSync(evidenceDir, { recursive: true, force: true })
+      } catch {}
+    }
   }
   return { baseUrl: `http://localhost:${appPort}`, teardown }
 }
