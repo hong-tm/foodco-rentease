@@ -18,9 +18,6 @@ await dialog.getByRole('checkbox', { name: 'Rented out' }).check()
 await dialog.getByRole('combobox').filter({ hasText: 'admin@verify.test' }).click()
 await page.getByRole('option', { name: 'rental@verify.test' }).click()
 // Day cells in the calendar grid; 10 -> 20 of the visible month keeps end > start on any run date.
-await dialog.getByRole('combobox').filter({ hasText: 'admin@verify.test' }).click()
-await page.getByRole('option', { name: 'rental@verify.test' }).click()
-// Day cells in the calendar grid; 10 -> 20 of the visible month keeps end > start on any run date.
 for (const [field, day] of [['Start Date', '10'], ['End Date', '20']]) {
   await dialog.getByRole('button', { name: field }).click()
   await page.getByRole('grid').getByRole('gridcell', { name: new RegExp(` ${day}, \\d{4}$`) }).click()
