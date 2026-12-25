@@ -13,7 +13,7 @@ const user = await open('user', '/dashboard/stall-availability')
 await user.page.getByRole('button', { name: /^3\s*Vacant/ }).click()
 const dialog = user.page.getByRole('dialog', { name: /Stall 3/ })
 await dialog.getByRole('button', { name: 'Pick a date' }).click()
-await user.page.getByRole('grid').getByRole('button', { disabled: false }).last().click()
+await user.page.getByRole('grid').getByRole('gridcell', { disabled: false }).last().click()
 const booked = user.page
   .waitForResponse((r) => new URL(r.url()).pathname === '/api/notifications' && r.request().method() === 'POST', { timeout: 10_000 })
   .catch(() => null)
