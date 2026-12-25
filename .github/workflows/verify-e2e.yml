@@ -40,7 +40,9 @@ jobs:
         run: pnpm -C fc-front install --frozen-lockfile
 
       - name: Unit tests
-        run: pnpm -C fc-front test
+        run: |
+          pnpm -C fc-front test
+          pnpm -C fc-front test:scripts
 
       # Server binaries only: launch.sh runs its own cluster, so no main cluster is created.
       - name: Install PostgreSQL 17

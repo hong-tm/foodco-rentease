@@ -29,7 +29,8 @@ pnpm -C fc-front lint               # oxlint
 pnpm -C fc-front build              # vite build -> ../fc-back/webpage
 pnpm -C fc-front check:keyframes    # every used --animate-* token keeps its keyframes
 pnpm -C fc-front knip               # dead files / unused deps (symbol rules are off; scoped via fc-front/knip.json)
-pnpm -C fc-front test               # node --test: fc-front/src/**/*.test.ts + scripts/*.test.mjs
+pnpm -C fc-front test               # Vitest: src/**/*.test.tsx
+pnpm -C fc-front test:scripts       # node --test: src/**/*.test.ts + ../scripts/*.test.mjs
 pnpm -C fc-front verify:e2e         # every verify-foodco journey on a fresh Postgres + seed (needs Postgres binaries + Playwright)
 pnpm -C fc-front check              # prettier --write (rewrites, run before committing)
 ```

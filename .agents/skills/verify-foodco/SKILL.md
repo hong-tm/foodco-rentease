@@ -15,7 +15,7 @@ All commands run from the repo root. Scripts live in `.agents/skills/verify-food
 pnpm -C fc-front verify:e2e          # = $S/run-all.sh; or $S/run-all.sh lease-stall appointment
 ```
 
-Builds once (production `tsc` + `vite build` into a temp app dir, the worktree's `dist/` and `webpage/` stay untouched), then gives each `journey-*.mjs` a freshly launched and seeded instance. Prints and writes `run-all.txt` (one `PASS`/`FAIL <journey>` line each, then `pass=N fail=M`) to the evidence dir; exits non-zero on any FAIL. CI runs it on every PR and nightly (`.github/workflows/verify-e2e.yml`), with `pnpm -C fc-front test` for the node unit tests.
+Builds once (production `tsc` + `vite build` into a temp app dir, the worktree's `dist/` and `webpage/` stay untouched), then gives each `journey-*.mjs` a freshly launched and seeded instance. Prints and writes `run-all.txt` (one `PASS`/`FAIL <journey>` line each, then `pass=N fail=M`) to the evidence dir; exits non-zero on any FAIL. CI runs it on every PR and nightly (`.github/workflows/verify-e2e.yml`), with `pnpm -C fc-front test` for Vitest and `pnpm -C fc-front test:scripts` for the Node tests.
 
 ## Launch
 
