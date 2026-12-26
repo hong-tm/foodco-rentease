@@ -11,21 +11,13 @@ import { PanelLeftIcon } from 'lucide-react'
 import { useIsMobile } from '@/hooks/use-mobile'
 
 import { Button } from '@/components/ui/button'
-import {
-  Drawer,
-  DrawerContent,
-  DrawerDescription,
-  DrawerHeader,
-  DrawerTitle,
-} from '@/components/ui/drawer'
 import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/components/ui/tooltip'
+import type { TooltipContent } from '@/components/ui/tooltip'
+
+const SidebarMobileDrawer = React.lazy(() => import('./sidebar-mobile-drawer'))
+const SidebarTooltipButton = React.lazy(() => import('./sidebar-tooltip'))
 
 const SIDEBAR_COOKIE_NAME = 'sidebar_state'
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
@@ -181,30 +173,18 @@ function Sidebar({
   }
 
   if (isMobile) {
+    if (!openMobile) return null
     return (
-      <Drawer
-        open={openMobile}
-        onOpenChange={setOpenMobile}
-        swipeDirection={side}
-      >
-        <DrawerContent
-          data-sidebar="sidebar"
-          data-slot="sidebar"
-          data-mobile="true"
-          className="bg-sidebar text-sidebar-foreground p-0 shadow-lg data-[swipe-axis=x]:w-(--sidebar-width)"
-          style={
-            {
-              '--sidebar-width': SIDEBAR_WIDTH_MOBILE,
-            } as React.CSSProperties
-          }
+      <React.Suspense fallback={null}>
+        <SidebarMobileDrawer
+          open={openMobile}
+          onOpenChange={setOpenMobile}
+          side={side}
+          widthMobile={SIDEBAR_WIDTH_MOBILE}
         >
-          <DrawerHeader className="sr-only">
-            <DrawerTitle>Sidebar</DrawerTitle>
-            <DrawerDescription>Displays the mobile sidebar.</DrawerDescription>
-          </DrawerHeader>
-          <div className="flex h-full w-full flex-col">{children}</div>
-        </DrawerContent>
-      </Drawer>
+          {children}
+        </SidebarMobileDrawer>
+      </React.Suspense>
     )
   }
 
@@ -513,49 +493,42 @@ function SidebarMenuButton({
   tooltip?: string | React.ComponentProps<typeof TooltipContent>
 } & VariantProps<typeof sidebarMenuButtonVariants>) {
   const { isMobile, state } = useSidebar()
-  const [tooltipOpen, setTooltipOpen] = React.useState(false)
   const tooltipDisabled = state !== 'collapsed' || isMobile
-
-  if (tooltipDisabled && tooltipOpen) {
-    setTooltipOpen(false)
+  const buttonProps = {
+    'data-slot': 'sidebar-menu-button',
+    'data-sidebar': 'menu-button',
+    'data-size': size,
+    'data-active': isActive ? '' : undefined,
+    ...props,
   }
+  const mergedClassName = cn(
+    sidebarMenuButtonVariants({ variant, size }),
+    className,
+  )
 
   const comp = renderElement(
     'button',
-    mergeProps(
-      {
-        'data-slot': 'sidebar-menu-button',
-        'data-sidebar': 'menu-button',
-        'data-size': size,
-        'data-active': isActive ? '' : undefined,
-      },
-      {
-        className: cn(sidebarMenuButtonVariants({ variant, size }), className),
-      },
-      props,
-    ),
-    !tooltip ? render : <TooltipTrigger render={render} />,
+    mergeProps(buttonProps, { className: mergedClassName }),
+    render,
   )
 
-  if (!tooltip) {
+  if (!tooltip || tooltipDisabled) {
     return comp
   }
 
-  if (typeof tooltip === 'string') {
-    tooltip = {
-      children: tooltip,
-    }
-  }
+  const tooltipProps =
+    typeof tooltip === 'string' ? { children: tooltip } : tooltip
 
   return (
-    <Tooltip
-      disabled={tooltipDisabled}
-      open={tooltipOpen}
-      onOpenChange={setTooltipOpen}
-    >
-      {comp}
-      <TooltipContent side="right" align="center" {...tooltip} />
-    </Tooltip>
+    <React.Suspense fallback={comp}>
+      <SidebarTooltipButton
+        tooltip={tooltipProps}
+        disabled={tooltipDisabled}
+        render={render}
+        buttonProps={buttonProps}
+        className={mergedClassName}
+      />
+    </React.Suspense>
   )
 }
 

@@ -42,6 +42,25 @@ export default defineConfig(({ command }) => {
       chunkSizeWarningLimit: 1000, // 增加警告的 chunk 大小限制
       outDir: '../fc-back/webpage',
       emptyOutDir: true,
+      rolldownOptions: {
+        output: {
+          advancedChunks: {
+            groups: [
+              {
+                name: 'vendor',
+                priority: 30,
+                test: /[\\/]node_modules[\\/](react|react-dom|scheduler|@tanstack[\\/](react-router|router-core|history|react-query|query-core|react-store|store))[\\/]/,
+              },
+              {
+                name: 'ui-core',
+                priority: 15,
+                test: /[\\/]src[\\/]components[\\/]ui[\\/](button|badge|card|panel|panel-parts|separator|skeleton|table|avatar|input|label|spinner|empty|scroll-area|input-group|breadcrumb|button-group)\.[jt]sx?$/,
+                minSize: 1000,
+              },
+            ],
+          },
+        },
+      },
     },
     resolve: {
       alias: {
