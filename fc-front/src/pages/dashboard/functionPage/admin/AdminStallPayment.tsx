@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Suspense, lazy, useState } from 'react'
 import { getAllPaymentRecordsQueryOptions } from '@/api/paymentApi'
 import { PageHeader } from '@/pages/dashboard/components/PageHeader'
 import { useQuery } from '@tanstack/react-query'
@@ -18,8 +18,11 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet'
 
-import StallUtilitiesForm from './components/StallUtilitiesForm'
 import StallUtilitiesPaymentTable from './components/StallUtilitiesPaymentTable'
+
+const StallUtilitiesForm = lazy(
+  () => import('./components/StallUtilitiesForm'),
+)
 
 export function AdminStallPayment() {
   const [open, setOpen] = useState(false)
@@ -62,7 +65,11 @@ export function AdminStallPayment() {
                 </SheetDescription>
               </SheetHeader>
               <div className="px-4 pb-4">
-                <StallUtilitiesForm onDone={() => setOpen(false)} />
+                {open ? (
+                  <Suspense fallback={null}>
+                    <StallUtilitiesForm onDone={() => setOpen(false)} />
+                  </Suspense>
+                ) : null}
               </div>
             </SheetContent>
           </Sheet>
