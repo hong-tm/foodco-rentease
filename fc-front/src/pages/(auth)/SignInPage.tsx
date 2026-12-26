@@ -1,11 +1,7 @@
-import { useState } from 'react'
-import { zodResolver } from '@hookform/resolvers/zod'
+import { useState, type FormEvent } from 'react'
 import { Turnstile } from '@marsidev/react-turnstile'
-import { signinFormSchema } from '@server/lib/sharedType'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { LoaderCircleIcon } from 'lucide-react'
-import { useForm } from 'react-hook-form'
-import { z } from 'zod/v4'
 
 import { BackgroundLines } from '@/components/ui/background-lines'
 import { Button } from '@/components/ui/button'
@@ -17,14 +13,6 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { PasswordInput } from '@/components/ui/passwod-input'
@@ -35,13 +23,32 @@ import { ModeToggle } from '@/components/mode-toggle'
 
 import { FeedbackButton } from '../feedback/components/FeedbackButton'
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+function validateSignIn(email: string, password: string) {
+  const errors: { email?: string; password?: string } = {}
+  if (!EMAIL_RE.test(email.trim())) {
+    errors.email = 'Invalid email address'
+  }
+  if (password.length < 8) {
+    errors.password = 'Password must have 8 characters or more'
+  } else if (password.length > 32) {
+    errors.password = 'Password must have 32 characters or less'
+  } else if (!/[A-Z]/.test(password)) {
+    errors.password = 'At least one uppercase character'
+  } else if (!/[a-z]/.test(password)) {
+    errors.password = 'At least one lowercase character'
+  } else if (!/\d/.test(password)) {
+    errors.password = 'At least one digit'
+  } else if (!/[$&+,:;=?@#|'<>.^*()%!-]/.test(password)) {
+    errors.password = 'At least one special character'
+  }
+  return errors
+}
+
 function GoogleIcon({ className }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 48 48"
-      aria-hidden="true"
-      className={className}
-    >
+    <svg viewBox="0 0 48 48" aria-hidden="true" className={className}>
       <path
         fill="#FFC107"
         d="M43.611,20.083H42V20H24v8h11.303c-1.649,4.657-6.08,8-11.303,8c-6.627,0-12-5.373-12-12c0-6.627,5.373-12,12-12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C12.955,4,4,12.955,4,24c0,11.045,8.955,20,20,20c11.045,0,20-8.955,20-20C44,22.659,43.862,21.35,43.611,20.083z"
@@ -76,27 +83,26 @@ function GitHubIcon({ className }: { className?: string }) {
 }
 
 export default function SignInPage() {
-  const form = useForm<z.infer<typeof signinFormSchema>>({
-    resolver: zodResolver(signinFormSchema),
-    defaultValues: {
-      email: '',
-      password: '',
-      rememberMe: false,
-      token: '',
-    },
-  })
-
   const navigate = useNavigate()
 
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [rememberMe, setRememberMe] = useState(false)
+  const [token, setToken] = useState('')
+  const [errors, setErrors] = useState<{ email?: string; password?: string }>(
+    {},
+  )
   const [pending, setPending] = useState(false)
   const [pendingGoogle, setPendingGoogle] = useState(false)
   const [pendingGithub, setPendingGithub] = useState(false)
 
-  async function SignIn(values: z.infer<typeof signinFormSchema>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const nextErrors = validateSignIn(email, password)
+    setErrors(nextErrors)
+    if (nextErrors.email || nextErrors.password) return
+
     setPending(true)
-
-    const { email, password, rememberMe, token } = values
-
     const { authClient } = await import('@/lib/auth-client')
     await authClient.signIn.email({
       email,
@@ -107,7 +113,10 @@ export default function SignInPage() {
           setPending(true)
         },
         onSuccess: () => {
-          form.reset()
+          setEmail('')
+          setPassword('')
+          setRememberMe(false)
+          setToken('')
           toast.success(`Welcome, ${email}!`)
           navigate({ to: '/dashboard', replace: true })
         },
@@ -116,12 +125,11 @@ export default function SignInPage() {
           setPending(false)
         },
         headers: {
-          // only work on the domain that set in cloudflare turnstile,in development prefer to use google sign in
           'x-captcha-response': token,
         },
       },
     })
-    setPending(false) // Guarantees the loader stops
+    setPending(false)
   }
 
   async function handlerSignInGoogle() {
@@ -133,10 +141,6 @@ export default function SignInPage() {
       fetchOptions: {
         onRequest: () => {
           setPendingGoogle(true)
-        },
-        onSuccess: async () => {
-          // toast.success("Welcome, Google User!");
-          // navigate("/dashboard", { replace: true });
         },
         onError: async (ctx) => {
           toast.error(ctx.error.message)
@@ -155,9 +159,6 @@ export default function SignInPage() {
       fetchOptions: {
         onRequest: () => {
           setPendingGithub(true)
-        },
-        onSuccess: async () => {
-          // toast.success("Welcome, Github User!");
         },
         onError: async (ctx) => {
           toast.error(ctx.error.message)
@@ -183,101 +184,101 @@ export default function SignInPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(SignIn)} className="space-y-8">
-                <div className="grid gap-4">
-                  <FormField
-                    control={form.control}
+            <form onSubmit={handleSubmit} noValidate className="space-y-8">
+              <div className="grid gap-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="email" className="select-none">
+                    Email
+                  </Label>
+                  <Input
+                    id="email"
                     name="email"
-                    render={({ field }) => (
-                      <FormItem className="grid gap-2">
-                        <FormLabel htmlFor="email" className="select-none">
-                          Email
-                        </FormLabel>
-                        <FormControl>
-                          <Input
-                            id="email"
-                            placeholder="johndoe@mail.com"
-                            type="email"
-                            autoComplete="email"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="password"
-                    render={({ field }) => (
-                      <FormItem className="grid gap-2">
-                        <div className="flex items-center justify-between">
-                          <FormLabel htmlFor="password" className="select-none">
-                            Password
-                          </FormLabel>
-                          <Link
-                            to="/forget-password"
-                            className="ml-auto inline-block text-sm underline"
-                          >
-                            Forgot your password?
-                          </Link>
-                        </div>
-                        <FormControl>
-                          <PasswordInput
-                            id="password"
-                            placeholder="******"
-                            autoComplete="current-password"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <div className="flex items-center gap-2">
-                    <Checkbox
-                      id="remember"
-                      checked={Boolean(form.watch('rememberMe'))}
-                      onCheckedChange={(checked) =>
-                        form.setValue('rememberMe', checked === true)
+                    placeholder="johndoe@mail.com"
+                    type="email"
+                    autoComplete="email"
+                    value={email}
+                    aria-invalid={Boolean(errors.email)}
+                    onChange={(event) => {
+                      setEmail(event.target.value)
+                      if (errors.email) {
+                        setErrors((prev) => ({ ...prev, email: undefined }))
                       }
-                    />
-                    <Label htmlFor="remember">Remember me</Label>
-                  </div>
-
-                  {/* Turnstile */}
-                  <Turnstile
-                    className="cf-turnstile"
-                    siteKey="0x4AAAAAAA17oVW-tvHSVIXI"
-                    options={{
-                      theme: 'auto',
                     }}
-                    onSuccess={(token) => {
-                      // Update token field
-                      form.setValue('token', token, { shouldValidate: true })
-                    }}
-                    // only work on the domain,in production prefer to use google sign in
-                    onError={() => toast.warning('Turnstile error')}
                   />
-
-                  {/* Hidden input for token */}
-                  <input type="hidden" {...form.register('token')} />
-
-                  <Button type="submit" className="w-full" disabled={pending}>
-                    {pending ? (
-                      <>
-                        Login
-                        <LoaderCircleIcon className="mr-2 h-4 w-4 animate-spin" />
-                      </>
-                    ) : (
-                      'Login'
-                    )}
-                  </Button>
+                  {errors.email ? (
+                    <p className="text-destructive text-sm">{errors.email}</p>
+                  ) : null}
                 </div>
-              </form>
-            </Form>
+                <div className="grid gap-2">
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="password" className="select-none">
+                      Password
+                    </Label>
+                    <Link
+                      to="/forget-password"
+                      className="ml-auto inline-block text-sm underline"
+                    >
+                      Forgot your password?
+                    </Link>
+                  </div>
+                  <PasswordInput
+                    id="password"
+                    name="password"
+                    placeholder="******"
+                    autoComplete="current-password"
+                    value={password}
+                    aria-invalid={Boolean(errors.password)}
+                    onChange={(event) => {
+                      setPassword(event.target.value)
+                      if (errors.password) {
+                        setErrors((prev) => ({ ...prev, password: undefined }))
+                      }
+                    }}
+                  />
+                  {errors.password ? (
+                    <p className="text-destructive text-sm">
+                      {errors.password}
+                    </p>
+                  ) : null}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <Checkbox
+                    id="remember"
+                    checked={rememberMe}
+                    onCheckedChange={(checked) =>
+                      setRememberMe(checked === true)
+                    }
+                  />
+                  <Label htmlFor="remember">Remember me</Label>
+                </div>
+
+                <Turnstile
+                  className="cf-turnstile"
+                  siteKey="0x4AAAAAAA17oVW-tvHSVIXI"
+                  options={{
+                    theme: 'auto',
+                  }}
+                  onSuccess={(nextToken) => {
+                    setToken(nextToken)
+                  }}
+                  onError={() => toast.warning('Turnstile error')}
+                />
+
+                <input type="hidden" name="token" value={token} />
+
+                <Button type="submit" className="w-full" disabled={pending}>
+                  {pending ? (
+                    <>
+                      Login
+                      <LoaderCircleIcon className="mr-2 h-4 w-4 animate-spin" />
+                    </>
+                  ) : (
+                    'Login'
+                  )}
+                </Button>
+              </div>
+            </form>
             <div className="mt-4 grid gap-4 text-center text-sm select-none">
               <Separator />
               <Button

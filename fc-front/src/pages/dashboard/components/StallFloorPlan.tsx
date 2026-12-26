@@ -11,12 +11,6 @@ import {
 } from '@/lib/stall-lease'
 import { cn } from '@/lib/utils'
 
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/components/ui/tooltip'
-
 function tileLeft(endAt: StallUserAttributes['endAt']) {
   return pastLabel(endAt)
 }
@@ -105,15 +99,17 @@ export function StallFloorPlan({
       {ordered.map((stall, index) => {
         const state = stateOf(stall)
         const highlighted = matches?.(stall)
+        const seat = seatOf(index, ordered.length)
         const tile = (
           <button
-            key={stall.stallNumber}
+            key={peek ? undefined : stall.stallNumber}
             type="button"
-            style={seatOf(index, ordered.length)}
+            style={peek ? undefined : seat}
             onClick={() => onOpen(stall)}
             aria-label={`Stall ${stall.stallNumber}, ${stallLabel(stall)}`}
             className={cn(
               'focus-visible:ring-ring min-h-11 min-w-0 cursor-pointer overflow-hidden rounded-lg border text-left transition-[color,background-color,border-color,opacity,scale] outline-none [-webkit-tap-highlight-color:transparent] focus-visible:ring-2 motion-safe:active:scale-95',
+              peek && 'h-full w-full',
               matches && !highlighted
                 ? 'bg-muted/40 text-muted-foreground hover:border-muted-foreground hover:text-foreground border-transparent'
                 : [
@@ -159,16 +155,19 @@ export function StallFloorPlan({
         )
         if (!peek) return tile
         return (
-          <Tooltip key={stall.stallNumber} delay={250}>
-            <TooltipTrigger render={tile} />
-            <TooltipContent
-              side="top"
-              sideOffset={6}
-              className="hidden md:block"
+          <div
+            key={stall.stallNumber}
+            style={seat}
+            className="group/tile relative flex min-w-0"
+          >
+            {tile}
+            <div
+              role="tooltip"
+              className="bg-popover text-popover-foreground pointer-events-none absolute bottom-full left-1/2 z-50 mb-1.5 hidden w-max max-w-60 -translate-x-1/2 rounded-md border px-3 py-1.5 text-xs text-balance opacity-0 shadow-md transition-opacity delay-150 duration-150 md:block md:group-focus-within/tile:opacity-100 md:group-hover/tile:opacity-100"
             >
               {peek(stall)}
-            </TooltipContent>
-          </Tooltip>
+            </div>
+          </div>
         )
       })}
       {centre && isRing ? (

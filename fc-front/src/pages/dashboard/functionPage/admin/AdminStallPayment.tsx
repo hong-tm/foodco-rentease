@@ -8,19 +8,11 @@ import { formatRM, isSameMonth } from '@/lib/format'
 
 import { Button } from '@/components/ui/button'
 import { StatStrip } from '@/components/ui/panel-parts'
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from '@/components/ui/sheet'
 
 import StallUtilitiesPaymentTable from './components/StallUtilitiesPaymentTable'
 
-const StallUtilitiesForm = lazy(
-  () => import('./components/StallUtilitiesForm'),
+const NewUtilityBillSheet = lazy(
+  () => import('./components/NewUtilityBillSheet'),
 )
 
 export function AdminStallPayment() {
@@ -49,29 +41,20 @@ export function AdminStallPayment() {
       <PageHeader
         title="Utilities"
         actions={
-          <Sheet open={open} onOpenChange={setOpen}>
-            <SheetTrigger
-              render={<Button className="max-md:h-11 max-md:w-full" />}
+          <>
+            <Button
+              className="max-md:h-11 max-md:w-full"
+              onClick={() => setOpen(true)}
             >
               <PlusIcon />
               New bill
-            </SheetTrigger>
-            <SheetContent className="overflow-y-auto">
-              <SheetHeader>
-                <SheetTitle>New bill</SheetTitle>
-                <SheetDescription>
-                  The stall's tenant sees it as a pending payment.
-                </SheetDescription>
-              </SheetHeader>
-              <div className="px-4 pb-4">
-                {open ? (
-                  <Suspense fallback={null}>
-                    <StallUtilitiesForm onDone={() => setOpen(false)} />
-                  </Suspense>
-                ) : null}
-              </div>
-            </SheetContent>
-          </Sheet>
+            </Button>
+            {open ? (
+              <Suspense fallback={null}>
+                <NewUtilityBillSheet open={open} onOpenChange={setOpen} />
+              </Suspense>
+            ) : null}
+          </>
         }
       >
         Water and electric bills for each stall.
