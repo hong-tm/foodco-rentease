@@ -1,12 +1,13 @@
-import { useNotificationRows } from '@/db/notificationsCollection'
+import { getAllNotificationQueryOptions } from '@/api/notificationApi'
 import { PageHeader } from '@/pages/dashboard/components/PageHeader'
+import { useQuery } from '@tanstack/react-query'
 
 import { startOfDay } from '@/lib/format'
 
 import AdminAppointmentTable from './components/AdminAppointmentTable'
 
 export function AdminAppointmentPage() {
-  const { data } = useNotificationRows()
+  const { data } = useQuery(getAllNotificationQueryOptions)
   const today = startOfDay(new Date())
   const current = (data ?? []).filter(
     (item) => startOfDay(new Date(item.appointmentDate)) >= today,

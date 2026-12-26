@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { fetchUsersQueryOptions } from '@/api/adminApi'
-import { useNotificationRows } from '@/db/notificationsCollection'
+import { getAllNotificationQueryOptions } from '@/api/notificationApi'
 import { useQuery } from '@tanstack/react-query'
 
 import {
@@ -56,7 +56,7 @@ export default function AdminAppointmentTable() {
     error,
     isLoading,
     refetch,
-  } = useNotificationRows()
+  } = useQuery(getAllNotificationQueryOptions)
 
   // Past appointments have nothing left to act on, so this list leaves them out.
   const today = startOfDay(new Date())

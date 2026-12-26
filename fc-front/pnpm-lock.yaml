@@ -58,12 +58,6 @@ importers:
       '@tailwindcss/vite':
         specifier: ^4.3.5
         version: 4.3.5(rolldown-vite@7.3.1(@emnapi/core@2.0.0-beta.3)(@emnapi/runtime@2.0.0-beta.3)(@types/node@22.20.7)(jiti@2.7.0)(sass@1.109.0)(yaml@2.9.1))
-      '@tanstack/query-db-collection':
-        specifier: ^1.5.4
-        version: 1.5.4(@tanstack/db@1.0.0-rc.1.8(typescript@5.9.3))(@tanstack/query-core@5.108.7)(typescript@5.9.3)
-      '@tanstack/react-db':
-        specifier: 1.0.0-rc.1.8
-        version: 1.0.0-rc.1.8(react@19.3.1)(typescript@5.9.3)
       '@tanstack/react-query':
         specifier: ^5.108.7
         version: 5.108.7(@types/react@18.3.32)(react@19.3.1)
@@ -1501,22 +1495,6 @@ packages:
     peerDependencies:
       vite: ^5.2.0 || ^6 || ^7 || ^8
 
-  '@tanstack/db-ivm@1.0.0-rc.1.6':
-    resolution: {integrity: sha512-dMuXUsama1Cr1l2oC7Vyhzd6kxF3GUO6Cgz/Ur8KJ/ekX8M3UWSp8LsSpGes6N7HgGGqElbQigxAoHWFhSZasg==}
-    peerDependencies:
-      typescript: '>=4.7'
-    peerDependenciesMeta:
-      typescript:
-        optional: true
-
-  '@tanstack/db@1.0.0-rc.1.8':
-    resolution: {integrity: sha512-DvYb2YwXb8/O+tNR7GTtyaRmxPil3xYHxEdcTx8xYJR87jqBbdL76ahjdjswlJXUyFDo/eByQuW/QIrNIPxj8w==}
-    peerDependencies:
-      typescript: '>=4.7'
-    peerDependenciesMeta:
-      typescript:
-        optional: true
-
   '@tanstack/history@1.162.5':
     resolution: {integrity: sha512-w1+YvwmTkwt5n8yUqEH3IWZ9DsmorCZW/EQ3KYHnqEgIkOZpH54NvW6/Epq3Dzb8H0ifIeYX8PExvrNLIH5FIA==}
     engines: {node: '>=20.19'}
@@ -1525,30 +1503,11 @@ packages:
     resolution: {integrity: sha512-DIpUSOhPfQ7u/qfUi/Wgm0wBO56MyBYXGvnlI0NcauDRPqdBUlAZZjW2Dxm92m+k1UWVhKw8YJ4f47+75Aujyw==}
     engines: {node: '>=20'}
 
-  '@tanstack/pacer-lite@0.3.0':
-    resolution: {integrity: sha512-+YeHKWX5Zd1Irga2smwAolGtzOcf8VVYhM2QI5XEA5TN58iKKufTjhvrbTCEgLLglR1ynHMGVT/l4m5PkwOdaw==}
-    engines: {node: '>=20'}
-
   '@tanstack/query-core@5.108.7':
     resolution: {integrity: sha512-xtKF9iDnfshAv9PCytGLAjt7CmZASPhDLa+7CacrrvvAo4ZEMyIlYxM0hcXHsWjoMzbLuPlqcgungQibpaDsyA==}
 
-  '@tanstack/query-db-collection@1.5.4':
-    resolution: {integrity: sha512-QUfePtXhaNmSZ/6lodj5L70IbE9OZJezh8IprqD1UTszR9RcnSAK0ddiYCo0pZumkHl/mNF/dBbTZUGfq2GPjg==}
-    peerDependencies:
-      '@tanstack/db': ^1.0.0-rc.0
-      '@tanstack/query-core': ^5.90.15
-      typescript: '>=4.7'
-    peerDependenciesMeta:
-      typescript:
-        optional: true
-
   '@tanstack/query-devtools@5.108.7':
     resolution: {integrity: sha512-DgiE1iKQII3hkONq63F44HsZr+QJ0O/TZSyECP55onl/t5KiiOqjJP7r0sJwBH9UKAOVbZf7ezp4DjIf/VgkKA==}
-
-  '@tanstack/react-db@1.0.0-rc.1.8':
-    resolution: {integrity: sha512-YzjVC335bCogHIU1oZOmAjolbe3asswJ8SLFn1aFX6yd82j8MigiPfPXV03UwFjvjk1hEes9kdSxuvihKlvGkA==}
-    peerDependencies:
-      react: '>=18.0.0'
 
   '@tanstack/react-query-devtools@5.108.7':
     resolution: {integrity: sha512-o4yU7DBNK0ep/lsuuNi6qIPZH/eGhCl6IDI1p5Cg7YUsGKQR/JQyUx78+l7L01pG53PuBdaR6HZczrOwkFfC6w==}
@@ -4316,35 +4275,13 @@ snapshots:
       tailwindcss: 4.3.5
       vite: rolldown-vite@7.3.1(@emnapi/core@2.0.0-beta.3)(@emnapi/runtime@2.0.0-beta.3)(@types/node@22.20.7)(jiti@2.7.0)(sass@1.109.0)(yaml@2.9.1)
 
-  '@tanstack/db-ivm@1.0.0-rc.1.6(typescript@5.9.3)':
-    optionalDependencies:
-      typescript: 5.9.3
-
-  '@tanstack/db@1.0.0-rc.1.8(typescript@5.9.3)':
-    dependencies:
-      '@standard-schema/spec': 1.1.0
-      '@tanstack/db-ivm': 1.0.0-rc.1.6(typescript@5.9.3)
-      '@tanstack/pacer-lite': 0.3.0
-    optionalDependencies:
-      typescript: 5.9.3
-
   '@tanstack/history@1.162.5': {}
 
   '@tanstack/match-sorter-utils@9.2.6':
     dependencies:
       remove-accents: 0.5.0
 
-  '@tanstack/pacer-lite@0.3.0': {}
-
   '@tanstack/query-core@5.108.7': {}
-
-  '@tanstack/query-db-collection@1.5.4(@tanstack/db@1.0.0-rc.1.8(typescript@5.9.3))(@tanstack/query-core@5.108.7)(typescript@5.9.3)':
-    dependencies:
-      '@standard-schema/spec': 1.1.0
-      '@tanstack/db': 1.0.0-rc.1.8(typescript@5.9.3)
-      '@tanstack/query-core': 5.108.7
-    optionalDependencies:
-      typescript: 5.9.3
 
   '@tanstack/query-devtools@5.108.7':
     dependencies:
@@ -4358,13 +4295,6 @@ snapshots:
       solid-js: 1.9.20
       solid-transition-group: 0.2.3(solid-js@1.9.20)
       superjson: 2.2.7
-
-  '@tanstack/react-db@1.0.0-rc.1.8(react@19.3.1)(typescript@5.9.3)':
-    dependencies:
-      '@tanstack/db': 1.0.0-rc.1.8(typescript@5.9.3)
-      react: 19.3.1
-    transitivePeerDependencies:
-      - typescript
 
   '@tanstack/react-query-devtools@5.108.7(@tanstack/react-query@5.108.7(@types/react@18.3.32)(react@19.3.1))(@types/react@18.3.32)(react@19.3.1)':
     dependencies:
