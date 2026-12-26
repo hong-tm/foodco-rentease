@@ -1,5 +1,6 @@
-import { Hono } from 'hono'
+import { Hono, type MiddlewareHandler } from 'hono'
 import { cors } from 'hono/cors'
+import { etag } from 'hono/etag'
 import { prettyJSON } from 'hono/pretty-json'
 import { serve } from '@hono/node-server'
 import { serveStatic } from '@hono/node-server/serve-static'
@@ -42,39 +43,76 @@ if (env.NODE_ENV === 'production') {
 
 app.use('*', compress())
 
-app.use('*', async (c, next) => {
-  const session = await auth.api.getSession({ headers: c.req.raw.headers })
+app.use('/assets/*', async (c, next) => {
+  await next()
+  if (c.res.status === 200 || c.res.status === 206) {
+    c.res.headers.set('Cache-Control', 'public, max-age=31536000, immutable')
+    const vary = c.res.headers.get('Vary')
+    if (!vary || !/(?:^|,)\s*accept-encoding\s*(?:,|$)/i.test(vary)) {
+      c.res.headers.set(
+        'Vary',
+        vary ? `${vary}, Accept-Encoding` : 'Accept-Encoding',
+      )
+    }
+  }
+})
 
-  if (!session) {
+app.use('/assets/*', serveStatic({ root: './webpage', precompressed: true }))
+
+app.get('/assets/*', (c) => {
+  c.header('Cache-Control', 'no-store')
+  return c.notFound()
+})
+
+const sessionMiddleware: MiddlewareHandler<AuthType> = async (c, next) => {
+  if (
+    c.req.path === '/api' ||
+    c.req.path.startsWith('/api/auth/') ||
+    (!c.req.header('cookie') && !c.req.header('authorization'))
+  ) {
     c.set('user', null)
     c.set('session', null)
     return next()
   }
 
-  c.set('user', session.user)
-  c.set('session', session.session)
+  const currentSession = await auth.api.getSession({
+    headers: c.req.raw.headers,
+  })
+
+  if (!currentSession) {
+    c.set('user', null)
+    c.set('session', null)
+    return next()
+  }
+
+  c.set('user', currentSession.user)
+  c.set('session', currentSession.session)
   return next()
+}
+
+app.use('/session', sessionMiddleware)
+app.use('/api/*', sessionMiddleware)
+
+const corsMiddleware = cors({
+  origin: (origin) => {
+    if (allowedOrigins.includes(origin)) {
+      return origin
+    }
+    return allowedOrigins[0]
+  },
+  allowHeaders: ['Content-Type', 'Authorization'],
+  allowMethods: ['POST', 'GET', 'OPTIONS'],
+  exposeHeaders: ['Content-Length'],
+  maxAge: 600,
+  credentials: true,
 })
 
-// Add CORS middleware for all routes
-app.use(
-  '*',
-  cors({
-    origin: (origin) => {
-      if (allowedOrigins.includes(origin)) {
-        return origin
-      }
-      return allowedOrigins[0] // Default to first allowed origin
-    },
-    allowHeaders: ['Content-Type', 'Authorization'],
-    allowMethods: ['POST', 'GET', 'OPTIONS'],
-    exposeHeaders: ['Content-Length'],
-    maxAge: 600,
-    credentials: true,
-  }),
-)
+app.use('/session', corsMiddleware)
+app.use('/api/*', corsMiddleware)
 
-app.use('*', prettyJSON())
+const prettyJsonMiddleware = prettyJSON()
+app.use('/session', prettyJsonMiddleware)
+app.use('/api/*', prettyJsonMiddleware)
 
 app.get('/api', (c) => {
   return c.text('API is running!')
@@ -141,6 +179,7 @@ app.on(['POST', 'GET'], '/api/auth/*', (c) => {
 })
 
 app.use(
+  '/api/*',
   pinoLogger({
     pino: pino(
       {
@@ -191,13 +230,20 @@ export const apiRoutes = app
   .route('/notifications', notificationsRoutes)
   .route('/payments', paymentRoutes)
 
-// Server static files
-app.use('*', serveStatic({ root: './webpage', precompressed: true }))
+app.use('*', etag({ weak: true }))
 
-// Missing build assets must 404, not fall back to index.html: the SPA
-// fallback answers HTML under /assets/* and an edge cache can pin
-// HTML-as-JS on a hashed chunk URL for hours (seen 2026-11-15).
-app.get('/assets/*', (c) => c.notFound())
+app.use('*', async (c, next) => {
+  await next()
+  if (!c.res.ok) return
+  const contentType = c.res.headers.get('Content-Type') ?? ''
+  const cacheControl = contentType.startsWith('text/html')
+    ? 'no-cache'
+    : 'public, max-age=86400'
+  c.header('Cache-Control', cacheControl)
+  c.res.headers.set('Cache-Control', cacheControl)
+})
+
+app.use('*', serveStatic({ root: './webpage', precompressed: true }))
 
 app.use('*', serveStatic({ path: './webpage/index.html', precompressed: true }))
 
