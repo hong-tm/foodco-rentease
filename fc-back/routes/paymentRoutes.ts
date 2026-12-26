@@ -25,11 +25,25 @@ import {
   type SessionUser,
 } from '../lib/verifyuser.js'
 
-const findPayments = (where?: { userId: string }) =>
+const PAYMENT_ATTRIBUTES = [
+  'paymentId',
+  'stallId',
+  'userId',
+  'paymentType',
+  'paymentAmount',
+  'paymentStatus',
+  'paymentDate',
+] as const
+
+const findPayments = (
+  where?: { userId: string },
+  userAttributes: string[] = ['id', 'name', 'email', 'image'],
+) =>
   PaymentTable.findAll({
     where,
+    attributes: [...PAYMENT_ATTRIBUTES],
     order: [['paymentDate', 'DESC']],
-    include: ['paymentUser'],
+    include: [{ association: 'paymentUser', attributes: userAttributes }],
   })
 
 function logFailure(
@@ -77,27 +91,35 @@ async function chargeFor(
     }
   }
 
-  const stall = await StallTable.findByPk(stallId, {
-    include: ['stallTierNumber'],
-  })
+  const [stall, paidRent, approved] = await Promise.all([
+    StallTable.findByPk(stallId, {
+      attributes: ['stallNumber', 'stallSize', 'rentStatus', 'stallOwner'],
+      include: [{ association: 'stallTierNumber', attributes: ['tierPrice'] }],
+    }),
+    PaymentTable.findOne({
+      attributes: ['paymentId'],
+      where: {
+        userId: viewer.id,
+        stallId,
+        paymentType: 'rental',
+        paymentStatus: true,
+      },
+    }),
+    NotificationTable.findOne({
+      attributes: ['notificationId'],
+      where: {
+        userId: viewer.id,
+        stallNumber: stallId,
+        notificationRead: true,
+      },
+    }),
+  ])
   if (!stall?.stallTierNumber) {
     throw new PaymentRefused('This stall has no rental tier yet.', 404)
   }
-
-  const paidRent = await PaymentTable.findOne({
-    where: {
-      userId: viewer.id,
-      stallId,
-      paymentType: 'rental',
-      paymentStatus: true,
-    },
-  })
   if (paidRent) throw new PaymentRefused('Rent is already paid.', 409)
 
   const assigned = stall.rentStatus && stall.stallOwner === viewer.id
-  const approved = await NotificationTable.findOne({
-    where: { userId: viewer.id, stallNumber: stallId, notificationRead: true },
-  })
   if (!assigned && !(approved && !stall.rentStatus)) {
     throw new PaymentRefused('This stall is not approved for you.', 403)
   }
@@ -302,7 +324,9 @@ export const paymentRoutes = new Hono<AuthType>()
     },
   )
   .get('/download-pdf', adminVerify(), async (c) => {
-    const { data: payments, error } = await tryCatch(findPayments())
+    const { data: payments, error } = await tryCatch(
+      findPayments(undefined, ['name']),
+    )
 
     if (error) {
       logFailure(c, error, 'Download PDF Error')
@@ -313,7 +337,7 @@ export const paymentRoutes = new Hono<AuthType>()
   })
   .get('/download-csv', adminVerify(), async (c) => {
     try {
-      const payments = await findPayments()
+      const payments = await findPayments(undefined, ['name'])
 
       return await generateCSV(payments)
     } catch (error: any) {
@@ -326,7 +350,7 @@ export const paymentRoutes = new Hono<AuthType>()
       const userId = c.get('user')?.id
       if (!userId) return c.json({ error: 'User not found' }, 401)
 
-      const payments = await findPayments({ userId })
+      const payments = await findPayments({ userId }, ['name'])
 
       return await generatePDF(payments)
     } catch (error: any) {
@@ -339,7 +363,7 @@ export const paymentRoutes = new Hono<AuthType>()
       const userId = c.get('user')?.id
       if (!userId) return c.json({ error: 'User not found' }, 401)
 
-      const payments = await findPayments({ userId })
+      const payments = await findPayments({ userId }, ['name'])
 
       return await generateCSV(payments)
     } catch (error: any) {
@@ -413,17 +437,9 @@ async function generatePDF(payments: any[]) {
     yOffset -= 10
   }
 
-  // Draw initial page header
   drawPageHeader(currentPage)
 
-  // Sort payments by date (newest first)
-  const sortedPayments = [...payments].sort(
-    (a, b) =>
-      new Date(b.paymentDate).getTime() - new Date(a.paymentDate).getTime(),
-  )
-
-  // Records
-  for (const payment of sortedPayments) {
+  for (const payment of payments) {
     // Check if we need a new page
     if (yOffset < 50) {
       currentPage = pdfDoc.addPage([1100, 850]) // Landscape orientation
