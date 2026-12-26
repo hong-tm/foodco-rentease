@@ -42,14 +42,13 @@ export const notificationsRoutes = new Hono<AuthType>()
     const notifications = await NotificationTable.findAll({
       attributes: [...NOTIFICATION_ATTRIBUTES],
       order: orderByRead({ unread: 1, read: 2, rejected: 3 }),
-      raw: true,
     })
 
     if (!notifications) {
       return c.json({ message: 'Notifications not found!' }, 404)
     }
 
-    return c.json({ notification: notifications as NotificationTable[] }, 200)
+    return c.json({ notification: notifications }, 200)
   })
   .get('/:userId', async (c) => {
     const userId = c.req.param('userId')
@@ -67,14 +66,13 @@ export const notificationsRoutes = new Hono<AuthType>()
       where: { userId },
       attributes: [...NOTIFICATION_ATTRIBUTES],
       order: orderByRead({ read: 1, unread: 2, rejected: 3 }),
-      raw: true,
     })
 
     if (!notifications) {
       return c.json({ message: 'Notifications not found!' }, 404)
     }
 
-    return c.json({ notification: notifications as NotificationTable[] }, 200)
+    return c.json({ notification: notifications }, 200)
   })
   .post(
     '/',

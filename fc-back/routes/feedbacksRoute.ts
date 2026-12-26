@@ -22,7 +22,6 @@ export const feedbacksRoute = new Hono<AuthType>()
         ['createdAt', 'createdAt'],
       ],
       order: [['createdAt', 'DESC']],
-      raw: true,
     })
 
     if (!feedbacks) {
