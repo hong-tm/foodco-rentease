@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { type Feedback } from '@/api/feedbackApi'
-import { changeFeedback } from '@/db/actions'
-import { feedbackCollection } from '@/db/collections'
+import { changeFeedback, feedbackCollection } from '@/db/feedbackCollection'
 import { PageHeader } from '@/pages/dashboard/components/PageHeader'
 import { useLiveQuery } from '@tanstack/react-db'
 import {

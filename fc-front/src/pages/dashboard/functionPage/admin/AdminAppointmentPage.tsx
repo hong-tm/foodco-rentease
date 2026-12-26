@@ -1,4 +1,4 @@
-import { useNotificationRows } from '@/db/collections'
+import { useNotificationRows } from '@/db/notificationsCollection'
 import { PageHeader } from '@/pages/dashboard/components/PageHeader'
 import { startOfDay } from 'date-fns'
 

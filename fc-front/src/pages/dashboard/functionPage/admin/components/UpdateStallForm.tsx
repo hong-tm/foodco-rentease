@@ -1,11 +1,11 @@
 import { fetchUsersQueryOptions } from '@/api/adminApi'
+import { getAllNotificationQueryOptions } from '@/api/notificationApi'
 import {
   fetchStallTierPricesQueryOptions,
   stallsQueryKey,
   updateStall,
   type StallFormProps,
 } from '@/api/stallApi'
-import { stallsCollection, useNotificationRows } from '@/db/collections'
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { StallUserAttributes } from '@server/db/userModel'
 import { updateStallSchema } from '@server/lib/sharedType'
@@ -62,7 +62,7 @@ function PricePreview({
 
 function useTenantOptions(stallNumber: number) {
   const { data: usersData } = useQuery(fetchUsersQueryOptions)
-  const { data: appointments } = useNotificationRows()
+  const { data: appointments } = useQuery(getAllNotificationQueryOptions)
   const approvedIds = new Set(
     (appointments ?? [])
       .filter(
@@ -368,14 +368,8 @@ export default function UpdateStallForm({
 
   const queryClient = useQueryClient()
 
-  // The stalls collection refetch refreshes the shared query cache the admin
-  // tables read from.
   const mutation = useMutation({
-    mutationFn: async (values: Parameters<typeof updateStall>[0]) => {
-      const updated = await updateStall(values)
-      await stallsCollection.utils.refetch()
-      return updated
-    },
+    mutationFn: updateStall,
     onError: (error: Error) => {
       console.error('Error updating stall:', error)
       toast.error(`${error}`)
