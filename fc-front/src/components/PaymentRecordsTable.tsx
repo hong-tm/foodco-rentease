@@ -6,11 +6,17 @@ import { ColumnChart } from '@/pages/dashboard/functionPage/admin/components/Col
 import type { PaymentRecord } from '@server/lib/sharedType'
 import { useMutation } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { format, parse } from 'date-fns'
 import { FileDownIcon, ReceiptIcon } from 'lucide-react'
 
 import { api } from '@/lib/api'
-import { formatDate, formatRM } from '@/lib/format'
+import {
+  formatDate,
+  formatLongMonthYear,
+  formatRM,
+  formatShortMonth,
+  formatYearMonth,
+  parseYearMonth,
+} from '@/lib/format'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -61,7 +67,7 @@ type PaymentRecordsTableProps = {
   unbilledRent?: number
 }
 
-const monthKey = (date: string | Date) => format(new Date(date), 'yyyy-MM')
+const monthKey = (date: string | Date) => formatYearMonth(new Date(date))
 const amountOf = (record: PaymentRecord) => Number(record.paymentAmount)
 const sumOf = (items: PaymentRecord[]) =>
   items.reduce((sum, record) => sum + amountOf(record), 0)
@@ -138,7 +144,7 @@ export function PaymentRecordsTable({
   const paid = inScope.filter((record) => record.paymentStatus)
   const pending = inScope.filter((record) => !record.paymentStatus)
   const chart = months.map((key) => ({
-    label: format(parse(key, 'yyyy-MM', new Date()), 'MMM'),
+    label: formatShortMonth(parseYearMonth(key)),
     key,
     paid: sumOf(
       ofType.filter(
@@ -155,7 +161,7 @@ export function PaymentRecordsTable({
   const scopeLabel =
     selectedMonth === 'all'
       ? 'all months'
-      : format(parse(selectedMonth, 'yyyy-MM', new Date()), 'MMMM yyyy')
+      : formatLongMonthYear(parseYearMonth(selectedMonth))
 
   const downloadPdfMutation = useMutation({
     mutationFn: async () => {
@@ -353,7 +359,7 @@ export function PaymentRecordsTable({
                 colorOf={(point) =>
                   (
                     selectedMonth === 'all'
-                      ? point.key === format(new Date(), 'yyyy-MM')
+                      ? point.key === formatYearMonth(new Date())
                       : point.key === selectedMonth
                   )
                     ? 'var(--chart-1)'
@@ -412,10 +418,7 @@ export function PaymentRecordsTable({
                       <SelectItem value="all">All months</SelectItem>
                       {[...months].reverse().map((key) => (
                         <SelectItem key={key} value={key}>
-                          {format(
-                            parse(key, 'yyyy-MM', new Date()),
-                            'MMMM yyyy',
-                          )}
+                          {formatLongMonthYear(parseYearMonth(key))}
                         </SelectItem>
                       ))}
                     </SelectContent>

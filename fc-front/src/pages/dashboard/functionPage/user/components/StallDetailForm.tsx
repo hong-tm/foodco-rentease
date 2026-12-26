@@ -3,9 +3,14 @@ import { useSession } from '@/api/adminApi'
 import { createAppointment, notificationsQueryKey } from '@/api/notificationApi'
 import type { StallFormProps } from '@/api/stallApi'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { addDays, format, parseISO } from 'date-fns'
 import { CalendarIcon, Loader2Icon } from 'lucide-react'
 
+import {
+  addDays,
+  formatISODate,
+  formatLongDate,
+  parseISODate,
+} from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 import { Badge } from '@/components/ui/badge'
@@ -157,7 +162,7 @@ export default function StallDetailForm({
               >
                 <CalendarIcon className="mr-2 h-4 w-4" />
                 {appointmentDate ? (
-                  format(appointmentDate, 'PPP')
+                  formatLongDate(appointmentDate)
                 ) : (
                   <span>Pick a date</span>
                 )}
@@ -187,16 +192,16 @@ export default function StallDetailForm({
                   <Calendar
                     mode="single"
                     value={
-                      appointmentDate
-                        ? format(appointmentDate, 'yyyy-MM-dd')
-                        : null
+                      appointmentDate ? formatISODate(appointmentDate) : null
                     }
                     onValueChange={(next) =>
                       setAppointmentDate(
-                        typeof next === 'string' ? parseISO(next) : undefined,
+                        typeof next === 'string'
+                          ? parseISODate(next)
+                          : undefined,
                       )
                     }
-                    min={format(addDays(new Date(), 1), 'yyyy-MM-dd')}
+                    min={formatISODate(addDays(new Date(), 1))}
                   />
                 </div>
               </PopoverContent>

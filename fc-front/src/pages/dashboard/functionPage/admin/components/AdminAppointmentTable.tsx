@@ -2,9 +2,14 @@ import { useState } from 'react'
 import { fetchUsersQueryOptions } from '@/api/adminApi'
 import { useNotificationRows } from '@/db/notificationsCollection'
 import { useQuery } from '@tanstack/react-query'
-import { format, startOfDay } from 'date-fns'
 
-import { formatDate } from '@/lib/format'
+import {
+  formatDate,
+  formatLongMonthYear,
+  formatYearMonth,
+  parseYearMonth,
+  startOfDay,
+} from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 import { Badge } from '@/components/ui/badge'
@@ -40,7 +45,7 @@ type Status = 'all' | 'pending' | 'approved' | 'rejected'
 const statusOf = (read: boolean | null): Exclude<Status, 'all'> =>
   read === null ? 'pending' : read ? 'approved' : 'rejected'
 
-const monthKey = (date: string | Date) => format(new Date(date), 'yyyy-MM')
+const monthKey = (date: string | Date) => formatYearMonth(new Date(date))
 
 export default function AdminAppointmentTable() {
   const [status, setStatus] = useState<Status>('all')
@@ -108,7 +113,7 @@ export default function AdminAppointmentTable() {
             <SelectItem value="all">All months</SelectItem>
             {months.map((key) => (
               <SelectItem key={key} value={key}>
-                {format(new Date(`${key}-15`), 'MMMM yyyy')}
+                {formatLongMonthYear(parseYearMonth(key))}
               </SelectItem>
             ))}
           </SelectContent>

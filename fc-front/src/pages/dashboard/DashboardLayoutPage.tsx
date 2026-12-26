@@ -1,6 +1,7 @@
 import { useSession } from '@/api/adminApi'
 import { Navigate, Outlet, useLocation } from '@tanstack/react-router'
-import Cookies from 'js-cookie'
+
+import { getCookie } from '@/lib/format'
 
 import { Separator } from '@/components/ui/separator'
 import {
@@ -37,7 +38,7 @@ const homeOf = (role: Role) =>
 
 export function DashboardLayoutPage() {
   const location = useLocation()
-  const sidebarStateCookie = Cookies.get('sidebar_state')
+  const sidebarStateCookie = getCookie('sidebar_state')
   const defaultOpen = sidebarStateCookie !== 'false'
 
   const { data: session, isLoading, error } = useSession()

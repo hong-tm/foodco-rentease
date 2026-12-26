@@ -1,7 +1,12 @@
 import * as React from 'react'
-import { addDays, format, parseISO } from 'date-fns'
 import { CalendarIcon } from 'lucide-react'
 
+import {
+  addDays,
+  formatISODate,
+  formatRangeDate,
+  parseISODate,
+} from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 import { Button } from '@/components/ui/button'
@@ -17,10 +22,10 @@ export function DatePickerWithRange({
 }: React.HTMLAttributes<HTMLDivElement>) {
   const [range, setRange] = React.useState<[string, string] | null>([
     '2022-01-20',
-    format(addDays(new Date(2022, 0, 20), 20), 'yyyy-MM-dd'),
+    formatISODate(addDays(new Date(2022, 0, 20), 20)),
   ])
   const date = range
-    ? { from: parseISO(range[0]), to: parseISO(range[1]) }
+    ? { from: parseISODate(range[0]), to: parseISODate(range[1]) }
     : undefined
 
   return (
@@ -42,11 +47,10 @@ export function DatePickerWithRange({
           {date?.from ? (
             date.to ? (
               <>
-                {format(date.from, 'LLL dd, y')} -{' '}
-                {format(date.to, 'LLL dd, y')}
+                {formatRangeDate(date.from)} - {formatRangeDate(date.to)}
               </>
             ) : (
-              format(date.from, 'LLL dd, y')
+              formatRangeDate(date.from)
             )
           ) : (
             <span>Pick a date</span>
