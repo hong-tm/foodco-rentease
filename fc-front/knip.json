@@ -1,26 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
-  "ignore": [
-    "src/components/ui/**",
-    "src/components/CheckoutForm.tsx",
-    "src/components/avatar-user.tsx",
-    "src/components/date-picker.tsx",
-    "src/lib/try-catch.ts",
-    "src/pages/dashboard/components/BlurhashComponent.tsx",
-    "src/pages/dashboard/components/nav-projects.tsx"
-  ],
-  "ignoreDependencies": [
-    "fc-front",
-    "@better-fetch/fetch",
-    "@tabler/icons-react",
-    "blurhash",
-    "icons-react",
-    "mariadb",
-    "react-blurhash",
-    "react-phone-number-input",
-    "vite-plugin-oxlint",
-    "rollup-plugin-visualizer"
-  ],
+  "ignore": ["src/components/ui/**"],
   "rules": {
     "exports": "off",
     "types": "off",

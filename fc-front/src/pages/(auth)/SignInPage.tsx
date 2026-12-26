@@ -171,7 +171,7 @@ export default function SignInPage() {
       <BackgroundLines className="z-15 flex h-full w-full flex-col items-center justify-center px-4">
         <Card className="z-10 mx-auto w-full max-w-md">
           <CardHeader className="text-center">
-            <div className="motion-preset-wiggle motion-preset-bounce motion-delay-150 flex w-full items-center justify-center">
+            <div className="auth-logo-enter flex w-full items-center justify-center">
               <FishSymbolIcon />
             </div>
             <CardTitle className="text-2xl">
