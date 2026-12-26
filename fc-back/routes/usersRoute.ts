@@ -28,12 +28,20 @@ export const usersRoute = new Hono<AuthType>()
           [Op.ne]: 'user',
         },
       },
+      attributes: ['id', 'name', 'email', 'phone', 'image', 'role'],
       include: [
         {
           association: 'stalls',
-          // where: {
-          // 	rentStatus: true,
-          // },
+          where: { rentStatus: true },
+          required: true,
+          attributes: [
+            'stallNumber',
+            'stallName',
+            'stallSize',
+            'startAt',
+            'endAt',
+            'rentStatus',
+          ],
         },
       ],
       order: [

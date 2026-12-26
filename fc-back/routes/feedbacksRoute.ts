@@ -14,6 +14,13 @@ import { adminVerify } from '../lib/verifyuser.js'
 export const feedbacksRoute = new Hono<AuthType>()
   .get('/', adminVerify(), async (c) => {
     const feedbacks = await FeedbackTable.findAll({
+      attributes: [
+        'id',
+        'feedbackContent',
+        'happiness',
+        'stall',
+        ['createdAt', 'createdAt'],
+      ],
       order: [['createdAt', 'DESC']],
     })
 

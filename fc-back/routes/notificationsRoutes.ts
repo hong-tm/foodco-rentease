@@ -28,9 +28,19 @@ const orderByRead = (rank: ReadRank): Order => [
   ['appointmentDate', 'ASC'],
 ]
 
+const NOTIFICATION_ATTRIBUTES = [
+  'notificationId',
+  'userId',
+  'notificationMessage',
+  'notificationRead',
+  'appointmentDate',
+  'stallNumber',
+] as const
+
 export const notificationsRoutes = new Hono<AuthType>()
   .get('/', adminVerify(), async (c) => {
     const notifications = await NotificationTable.findAll({
+      attributes: [...NOTIFICATION_ATTRIBUTES],
       order: orderByRead({ unread: 1, read: 2, rejected: 3 }),
     })
 
@@ -54,6 +64,7 @@ export const notificationsRoutes = new Hono<AuthType>()
 
     const notifications = await NotificationTable.findAll({
       where: { userId },
+      attributes: [...NOTIFICATION_ATTRIBUTES],
       order: orderByRead({ read: 1, unread: 2, rejected: 3 }),
     })
 
