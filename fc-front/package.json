@@ -7,7 +7,7 @@
   "author": "hong-tm",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/compress-dist.mjs",
     "lint": "oxlint",
     "preview": "vite preview",
     "knip": "knip",
