@@ -1,7 +1,6 @@
 import { createUtilityPaymentRecord, paymentsQueryKey } from '@/api/paymentApi'
 import type { GetStallsResponse } from '@/api/stallApi'
 import { fetchStallsQueryOptions } from '@/api/stallApi'
-import { paymentsCollection } from '@/db/collections'
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
   stallUtilitiesFormSchema,
@@ -64,7 +63,6 @@ export default function StallUtilitiesForm({
         throw new Error('Stall owner not found')
       }
 
-      // The payments collection refetch refreshes the shared cache.
       await createUtilityPaymentRecord({
         paymentId: `req_${crypto.randomUUID()}`,
         stallId: data.stallId,
@@ -74,7 +72,6 @@ export default function StallUtilitiesForm({
         paymentStatus: false,
         paymentDate: data.paymentDate.toISOString(),
       })
-      await paymentsCollection.utils.refetch()
 
       return data
     },
