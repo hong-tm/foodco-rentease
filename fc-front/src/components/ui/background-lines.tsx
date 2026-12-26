@@ -1,5 +1,4 @@
-import React from 'react'
-import { motion } from 'framer-motion'
+import type { CSSProperties, ReactNode } from 'react'
 
 import { cn } from '@/lib/utils'
 
@@ -8,7 +7,7 @@ export const BackgroundLines = ({
   className,
   svgOptions,
 }: {
-  children: React.ReactNode
+  children: ReactNode
   className?: string
   svgOptions?: {
     duration?: number
@@ -25,15 +24,6 @@ export const BackgroundLines = ({
       {children}
     </div>
   )
-}
-
-const pathVariants = {
-  initial: { strokeDashoffset: 800, strokeDasharray: '50 800' },
-  animate: {
-    strokeDashoffset: 0,
-    strokeDasharray: '20 800',
-    opacity: [0, 1, 1, 0],
-  },
 }
 
 const SVG = ({
@@ -90,58 +80,41 @@ const SVG = ({
     '#6A286F',
     '#604483',
   ]
+  const baseDuration = svgOptions?.duration || 10
+
+  const renderPaths = (prefix: string, pass: number) =>
+    paths.map((path, idx) => {
+      const delay = (idx * 3 + pass * 5) % 10
+      const repeatPause = 2 + ((idx * 7 + pass * 3) % 10)
+      const totalDuration = baseDuration + repeatPause
+      const style = {
+        '--bg-line-duration': `${totalDuration}s`,
+        '--bg-line-delay': `${delay}s`,
+      } as CSSProperties
+
+      return (
+        <path
+          key={`${prefix}-${idx}`}
+          d={path}
+          stroke={colors[idx]}
+          strokeWidth="2.3"
+          strokeLinecap="round"
+          className="background-lines-path"
+          style={style}
+        />
+      )
+    })
+
   return (
-    <motion.svg
+    <svg
       viewBox="0 0 1440 900"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 1 }}
-      className="absolute inset-0 h-full w-full"
+      aria-hidden="true"
+      className="background-lines-svg pointer-events-none absolute inset-0 h-full w-full"
     >
-      {paths.map((path, idx) => (
-        <motion.path
-          d={path}
-          stroke={colors[idx]}
-          strokeWidth="2.3"
-          strokeLinecap="round"
-          variants={pathVariants}
-          initial="initial"
-          animate="animate"
-          transition={{
-            duration: svgOptions?.duration || 10,
-            ease: 'linear',
-            repeat: Infinity,
-            repeatType: 'loop',
-            delay: Math.floor(Math.random() * 10),
-            repeatDelay: Math.floor(Math.random() * 10 + 2),
-          }}
-          key={`path-first-${idx}`}
-        />
-      ))}
-
-      {/* duplicate for more paths */}
-      {paths.map((path, idx) => (
-        <motion.path
-          d={path}
-          stroke={colors[idx]}
-          strokeWidth="2.3"
-          strokeLinecap="round"
-          variants={pathVariants}
-          initial="initial"
-          animate="animate"
-          transition={{
-            duration: svgOptions?.duration || 10,
-            ease: 'linear',
-            repeat: Infinity,
-            repeatType: 'loop',
-            delay: Math.floor(Math.random() * 10),
-            repeatDelay: Math.floor(Math.random() * 10 + 2),
-          }}
-          key={`path-second-${idx}`}
-        />
-      ))}
-    </motion.svg>
+      {renderPaths('path-first', 0)}
+      {renderPaths('path-second', 1)}
+    </svg>
   )
 }
