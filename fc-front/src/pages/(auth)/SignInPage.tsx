@@ -7,8 +7,6 @@ import { LoaderCircleIcon } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod/v4'
 
-import { authClient } from '@/lib/auth-client'
-
 import { BackgroundLines } from '@/components/ui/background-lines'
 import { Button } from '@/components/ui/button'
 import {
@@ -99,6 +97,7 @@ export default function SignInPage() {
 
     const { email, password, rememberMe, token } = values
 
+    const { authClient } = await import('@/lib/auth-client')
     await authClient.signIn.email({
       email,
       password,
@@ -126,6 +125,7 @@ export default function SignInPage() {
   }
 
   async function handlerSignInGoogle() {
+    const { authClient } = await import('@/lib/auth-client')
     await authClient.signIn.social({
       provider: 'google',
       callbackURL: '/dashboard',
@@ -147,6 +147,7 @@ export default function SignInPage() {
   }
 
   async function handlerSignInGithub() {
+    const { authClient } = await import('@/lib/auth-client')
     await authClient.signIn.social({
       provider: 'github',
       callbackURL: '/dashboard',

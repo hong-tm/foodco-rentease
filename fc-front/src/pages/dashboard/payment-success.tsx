@@ -4,7 +4,6 @@ import { PageHeader } from '@/pages/dashboard/components/PageHeader'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 
-import { authClient } from '@/lib/auth-client'
 import { formatRM } from '@/lib/format'
 
 import { Button } from '@/components/ui/button'
@@ -24,7 +23,9 @@ export function PaymentSuccessPage() {
 
   const openStalls = async () => {
     setOpening(true)
-    await authClient.getSession({ query: { disableCookieCache: true } })
+    await fetch('/api/auth/get-session?disableCookieCache=true', {
+      credentials: 'include',
+    })
     await queryClient.invalidateQueries({ queryKey: ['user-session'] })
     navigate({ to: '/dashboard/rental-dashboard' })
   }

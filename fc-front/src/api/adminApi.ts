@@ -4,7 +4,9 @@ import type { UseQueryOptions } from '@tanstack/react-query'
 import type { UserWithRole } from 'better-auth/client/plugins'
 
 import { api } from '@/lib/api'
-import { authClient } from '@/lib/auth-client'
+import type { authClient } from '@/lib/auth-client'
+
+export type AuthSession = typeof authClient.$Infer.Session | null
 
 export type GetUsersResponse = {
   users: (UserWithRole & Partial<Pick<UserAttributes, 'phone'>>)[]
@@ -21,18 +23,21 @@ export type SendReminderEmailResponse = {
 }
 
 export async function fetchUsers(): Promise<GetUsersResponse> {
-  const { data } = await authClient.admin.listUsers({
-    query: {
-      sortBy: 'name',
-    },
-    fetchOptions: {
-      onError(context) {
-        throw new Error(context.error.message || context.error.statusText)
-      },
-    },
+  const res = await fetch('/api/auth/admin/list-users?sortBy=name', {
+    credentials: 'include',
   })
 
-  if (!data) throw new Error('Failed to fetch users')
+  if (!res.ok) {
+    const body = (await res.json().catch(() => null)) as {
+      message?: string
+    } | null
+    throw new Error(body?.message || res.statusText)
+  }
+
+  const data = (await res.json()) as {
+    users?: GetUsersResponse['users']
+  } | null
+  if (!data?.users) throw new Error('Failed to fetch users')
 
   return { users: data.users }
 }
@@ -54,19 +59,22 @@ export async function fetchRentals(): Promise<GetRentalsResponse> {
 }
 
 export const useSession = () => {
-  return useQuery({
+  return useQuery<AuthSession>({
     queryKey: ['user-session'],
     queryFn: async () => {
-      const session = await authClient.getSession({
-        fetchOptions: {
-          onError: (context) => {
-            throw new Error(context.error.message || context.error.statusText)
-          },
-        },
+      const res = await fetch('/api/auth/get-session', {
+        credentials: 'include',
       })
-      return session.data
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as {
+          message?: string
+        } | null
+        throw new Error(body?.message || res.statusText)
+      }
+      return (await res.json()) as AuthSession
     },
-    retry: 1, // Only retry once for session fetching
+    staleTime: 1000 * 60 * 5,
+    retry: 1,
   })
 }
 

@@ -81,25 +81,6 @@ export async function fetchStallCurrent(
   }
 }
 
-export async function fetchCurrentVacancy(): Promise<GetCurrentVacancyResponse> {
-  const res = await api.stalls.$get()
-
-  if (!res.ok) {
-    const data = await res.json()
-    throw new Error(data.message)
-  }
-
-  const data = await res.json()
-
-  // Calculate total stalls
-  const totalStalls = data.stall.length
-
-  return {
-    totalStalls,
-    stalls: data.stall,
-  } as GetCurrentVacancyResponse
-}
-
 export async function fetchStallTierPrices(): Promise<StallTierAttributes[]> {
   const res = await api.stalls.tierPrices.$get()
 
@@ -143,7 +124,6 @@ export const stallsQueryKey = {
   all: ['stall'],
   stalls: () => [...stallsQueryKey.all, 'get-stall'],
   findByStallId: (stallId: string) => [...stallsQueryKey.all, stallId],
-  getVacancy: () => [...stallsQueryKey.all, 'get-vacancy'],
   getTiers: () => [...stallsQueryKey.all, 'get-tier'],
   numbers: () => [...stallsQueryKey.all, 'numbers'],
 }
@@ -160,13 +140,6 @@ export const fetchStallsQueryOptions: UseQueryOptions<GetStallsResponse> = {
   queryFn: fetchStalls,
   staleTime: 1000 * 60 * 1, // Cache for 1 minute
 }
-
-export const fetchCurrentVacancyQueryOptions: UseQueryOptions<GetCurrentVacancyResponse> =
-  {
-    queryKey: stallsQueryKey.getVacancy(),
-    queryFn: fetchCurrentVacancy,
-    staleTime: 1000 * 60 * 1, // Cache for 1 minute
-  }
 
 export const fetchStallTierPricesQueryOptions: UseQueryOptions<
   StallTierAttributes[]

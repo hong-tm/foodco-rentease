@@ -9,8 +9,6 @@ import {
   RectangleEllipsisIcon,
 } from 'lucide-react'
 
-import { authClient } from '@/lib/auth-client'
-
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
   DropdownMenu,
@@ -50,6 +48,7 @@ export function NavUser({
   async function handlerSignOut() {
     try {
       setPending(true)
+      const { authClient } = await import('@/lib/auth-client')
       await authClient.signOut({
         fetchOptions: {
           onSuccess: () => {

@@ -1,6 +1,4 @@
 import { useState } from 'react'
-import { fetchUsersQueryOptions } from '@/api/adminApi'
-import type { GetUsersResponse } from '@/api/adminApi'
 import { getAllPaymentRecordsQueryOptions } from '@/api/paymentApi'
 import { PaymentType } from '@/pages/dashboard/components/PaymentType'
 import { useQuery } from '@tanstack/react-query'
@@ -45,17 +43,30 @@ export default function StallUtilitiesPaymentTable() {
     error,
     refetch,
   } = useQuery(getAllPaymentRecordsQueryOptions)
-  const { data: usersData } = useQuery<GetUsersResponse>(fetchUsersQueryOptions)
 
   const utilityPayments = (payments ?? []).filter(
     (payment) =>
       payment.paymentType === 'water' || payment.paymentType === 'electric',
   )
+  type PaymentUserInfo = {
+    name?: string | null
+    email?: string | null
+    image?: string | null
+  }
+  const usersById = new Map<string, PaymentUserInfo>()
+  for (const payment of utilityPayments) {
+    const paymentUser = payment.paymentUser as
+      | PaymentUserInfo
+      | null
+      | undefined
+    if (paymentUser && !usersById.has(payment.userId)) {
+      usersById.set(payment.userId, paymentUser)
+    }
+  }
   const uniqueUsers = [
     ...new Set(utilityPayments.map((payment) => payment.userId)),
   ]
-  const getUser = (userId: string) =>
-    usersData?.users.find((user: { id: string }) => user.id === userId)
+  const getUser = (userId: string) => usersById.get(userId)
   const getUserName = (userId: string) => getUser(userId)?.name || userId
 
   const scoped = utilityPayments.filter(
@@ -163,8 +174,10 @@ export default function StallUtilitiesPaymentTable() {
             </TableHeader>
             <TableBody>
               {pager.rows.map((payment) => {
-                const name = getUserName(payment.userId)
-                const user = getUser(payment.userId)
+                const user =
+                  (payment.paymentUser as PaymentUserInfo | null | undefined) ??
+                  getUser(payment.userId)
+                const name = user?.name || payment.userId
                 const kind =
                   payment.paymentType === 'water' ? 'water' : 'electricity'
                 const amount = formatRM(Number(payment.paymentAmount))
@@ -194,7 +207,7 @@ export default function StallUtilitiesPaymentTable() {
                         <PersonAvatar
                           id={payment.userId}
                           name={name}
-                          image={getUser(payment.userId)?.image}
+                          image={user?.image}
                           className="size-6"
                         />
                         <span className="truncate">{name}</span>

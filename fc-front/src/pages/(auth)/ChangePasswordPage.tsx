@@ -7,8 +7,6 @@ import { Loader2Icon } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod/v4'
 
-import { authClient } from '@/lib/auth-client'
-
 import { Button } from '@/components/ui/button'
 import {
   Form,
@@ -36,6 +34,7 @@ export default function ChangePasswordPage() {
   const navigate = useNavigate()
 
   async function onSubmit(values: z.infer<typeof changePasswordFormSchema>) {
+    const { authClient } = await import('@/lib/auth-client')
     await authClient.changePassword({
       newPassword: values.password,
       currentPassword: values.currentPassword,

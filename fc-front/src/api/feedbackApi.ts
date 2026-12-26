@@ -6,7 +6,6 @@ import { queryOptions } from '@tanstack/react-query'
 import type { z } from 'zod/v4'
 
 import { api } from '@/lib/api'
-import { authClient } from '@/lib/auth-client'
 
 export type Feedback = {
   id: number
@@ -20,56 +19,22 @@ export type FeedbackResponse = {
   feedback: Feedback[] // Assuming your feedback array is of type 'Feedback'
 }
 
-export type FeedbackHappinessResponse = {
-  stallHappiness: {
-    stallId: number
-    totalHappiness: number
-    totalFeedbacks: number
-  }[]
-}
-
 export async function getAllFeedback(): Promise<Feedback[]> {
-  const session = await authClient.getSession()
-
-  const token = session?.data?.session?.token
-  if (!token) throw new Error('No token found')
-
-  const res = await api.feedbacks['$get']({
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-      credentials: 'include',
-    },
-  })
+  const res = await api.feedbacks['$get']()
 
   if (!res.ok) {
     const data = await res.json()
     throw new Error('message' in data ? data.message : data.error)
   }
 
-  // Cast the response to FeedbackResponse using `as`
   const data = await res.json()
-  const { feedback } = data as FeedbackResponse // Type assertion
+  const { feedback } = data as FeedbackResponse
 
   if (!Array.isArray(feedback)) {
     throw new Error('Invalid feedback data format')
   }
 
   return feedback
-}
-
-export async function getFeedbackHappiness(): Promise<
-  FeedbackHappinessResponse['stallHappiness']
-> {
-  const res = await api.feedbacks['get-feedbackHappiness'].$get()
-
-  if (!res.ok) {
-    const data = await res.json()
-    throw new Error('message' in data ? data.message : data.error)
-  }
-
-  const data = await res.json()
-  return data.stallHappiness
 }
 
 export async function createFeedback(
@@ -115,7 +80,6 @@ export async function deleteFeedback({ id }: { id: number }) {
 export const feedbacksQueryKey = {
   all: ['feedback'],
   feedbacks: () => [...feedbacksQueryKey.all, 'get-feedback'],
-  happiness: () => [...feedbacksQueryKey.all, 'get-happiness'],
 }
 
 // QueryOptions
@@ -124,14 +88,6 @@ export const getAllFeedbackQueryOptions = queryOptions<Feedback[]>({
   queryFn: getAllFeedback,
   staleTime: 1000 * 60 * 1, // 1 minutes
   // refetchInterval: 5000, // Refetch every 5 seconds
-})
-
-export const getFeedbackHappinessQueryOptions = queryOptions<
-  FeedbackHappinessResponse['stallHappiness']
->({
-  queryKey: feedbacksQueryKey.happiness(),
-  queryFn: getFeedbackHappiness,
-  staleTime: 1000 * 60 * 1, // 1 minutes
 })
 
 export function removeFeedbackById(

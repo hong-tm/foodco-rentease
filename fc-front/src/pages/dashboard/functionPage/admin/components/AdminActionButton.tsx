@@ -11,8 +11,6 @@ import {
   UserXIcon,
 } from 'lucide-react'
 
-import { authClient } from '@/lib/auth-client'
-
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -44,6 +42,7 @@ export function AdminActionButton({
   const { refetch } = useSession()
 
   const handleChangeRole = async () => {
+    const { authClient } = await import('@/lib/auth-client')
     const newRole = userRole === 'rental' ? 'user' : 'rental'
     await authClient.admin.setRole({
       userId,
@@ -69,6 +68,7 @@ export function AdminActionButton({
   const navigate = useNavigate()
 
   const handleImpersonateUser = async () => {
+    const { authClient } = await import('@/lib/auth-client')
     await authClient.admin.impersonateUser({
       userId,
       fetchOptions: {
@@ -90,6 +90,7 @@ export function AdminActionButton({
   }
 
   const handleBanUser = async () => {
+    const { authClient } = await import('@/lib/auth-client')
     if (userBanned) {
       await authClient.admin.unbanUser({
         userId,
