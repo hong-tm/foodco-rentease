@@ -1,9 +1,17 @@
 import { getAllPaymentRecordsQueryOptions } from '@/api/paymentApi'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { format, isSameMonth, parse, startOfMonth, subMonths } from 'date-fns'
 
-import { formatRM, formatSignedPercent } from '@/lib/format'
+import {
+  formatRM,
+  formatShortMonth,
+  formatSignedPercent,
+  formatYearMonth,
+  isSameMonth,
+  parseYearMonth,
+  startOfMonth,
+  subMonths,
+} from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 import { Button } from '@/components/ui/button'
@@ -57,7 +65,7 @@ export default function IncomePanel({ className }: { className?: string }) {
   const rent = Array.from({ length: 6 }, (_, i) => {
     const month = startOfMonth(subMonths(now, 5 - i))
     return {
-      label: format(month, 'MMM'),
+      label: formatShortMonth(month),
       rent: records
         .filter(
           (record) =>
@@ -90,8 +98,8 @@ export default function IncomePanel({ className }: { className?: string }) {
     return {
       figure: formatRM(current),
       note: previous
-        ? `${formatSignedPercent(((current - previous) / previous) * 100)} on ${format(lastMonth, 'MMM')} 1–${day}`
-        : `None on ${format(lastMonth, 'MMM')} 1–${day} to compare`,
+        ? `${formatSignedPercent(((current - previous) / previous) * 100)} on ${formatShortMonth(lastMonth)} 1–${day}`
+        : `None on ${formatShortMonth(lastMonth)} 1–${day} to compare`,
     }
   }
   const rentPace = pace(['rental'])
@@ -110,7 +118,7 @@ export default function IncomePanel({ className }: { className?: string }) {
   utilities
     .filter((record) => record.paymentStatus)
     .forEach((record) => {
-      const key = format(new Date(record.paymentDate), 'yyyy-MM')
+      const key = formatYearMonth(new Date(record.paymentDate))
       const entry = byMonth.get(key) ?? { electric: 0, water: 0 }
       entry[record.paymentType as 'electric' | 'water'] += Number(
         record.paymentAmount,
@@ -121,7 +129,7 @@ export default function IncomePanel({ className }: { className?: string }) {
     .sort()
     .slice(-6)
     .map((key) => ({
-      label: format(parse(key, 'yyyy-MM', new Date()), 'MMM'),
+      label: formatShortMonth(parseYearMonth(key)),
       ...byMonth.get(key)!,
     }))
   if (isLoading) {
@@ -145,13 +153,13 @@ export default function IncomePanel({ className }: { className?: string }) {
         <TabsList className="grid h-auto w-full grid-cols-2 items-stretch rounded-none border-b bg-transparent p-0">
           <StatTab
             value="rent"
-            label={`Rent, ${format(now, 'MMM')} to date`}
+            label={`Rent, ${formatShortMonth(now)} to date`}
             figure={rentPace.figure}
             note={rentPace.note}
           />
           <StatTab
             value="utilities"
-            label={`Utilities, ${format(now, 'MMM')} to date`}
+            label={`Utilities, ${formatShortMonth(now)} to date`}
             figure={utilityPace.figure}
             note={utilityPace.note}
           />

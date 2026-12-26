@@ -15,10 +15,9 @@ import type {
 } from '@server/lib/sharedType'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { format } from 'date-fns'
 import { CheckIcon } from 'lucide-react'
 
-import { formatRM } from '@/lib/format'
+import { formatDayShortMonth, formatRM, formatShortMonth } from '@/lib/format'
 import { payRows } from '@/lib/pay-rows'
 
 import { Badge } from '@/components/ui/badge'
@@ -207,7 +206,7 @@ export default function UserAppointmentTable() {
                   >
                     <span className="type-strong">{date.getDate()}</span>
                     <span className="type-meta text-muted-foreground">
-                      {format(date, 'MMM')}
+                      {formatShortMonth(date)}
                     </span>
                   </time>
                   <div className="min-w-0 flex-1">
@@ -251,7 +250,7 @@ export default function UserAppointmentTable() {
                         payOn.notificationId !== notification.notificationId ? (
                         <span className="type-meta text-muted-foreground w-36 text-right">
                           Same stall · see{' '}
-                          {format(new Date(payOn.appointmentDate), 'd MMM')}
+                          {formatDayShortMonth(new Date(payOn.appointmentDate))}
                         </span>
                       ) : (
                         <Button

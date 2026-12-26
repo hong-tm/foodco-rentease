@@ -4,9 +4,15 @@ import {
   ColumnChart,
   type ColumnSeries,
 } from '@/pages/dashboard/functionPage/admin/components/ColumnChart'
-import { format, isSameMonth, startOfMonth, subMonths } from 'date-fns'
-
-import { formatRM } from '@/lib/format'
+import {
+  formatLongMonth,
+  formatRM,
+  formatShortMonth,
+  formatShortMonthYear,
+  isSameMonth,
+  startOfMonth,
+  subMonths,
+} from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 import { Panel, PanelError, PanelHeader } from '@/components/ui/panel'
@@ -91,7 +97,7 @@ export default function RentalPaymentDetail({
   const chart = months.map((month) => {
     const inMonth = paidIn(month)
     return {
-      label: format(month, 'MMM'),
+      label: formatShortMonth(month),
       ...Object.fromEntries(
         series.map((s) => [
           s.key,
@@ -122,7 +128,7 @@ export default function RentalPaymentDetail({
     <Panel>
       <PanelHeader
         title="Payments"
-        meta={`Paid each month, ${format(months[0], 'MMM')} to ${format(now, 'MMM yyyy')}`}
+        meta={`Paid each month, ${formatShortMonth(months[0])} to ${formatShortMonthYear(now)}`}
       />
       {isLoading ? (
         <Skeleton className="h-72" />
@@ -133,9 +139,9 @@ export default function RentalPaymentDetail({
           <StatStrip
             stats={[
               {
-                label: `Paid in ${format(now, 'MMMM')}`,
+                label: `Paid in ${formatLongMonth(now)}`,
                 value: formatRM(thisMonthTotal),
-                note: `${formatRM(lastMonthTotal)} in ${format(lastMonth, 'MMMM')}`,
+                note: `${formatRM(lastMonthTotal)} in ${formatLongMonth(lastMonth)}`,
               },
               {
                 label: 'Last 6 months',

@@ -2,10 +2,9 @@ import { Suspense, lazy, useState } from 'react'
 import { getAllPaymentRecordsQueryOptions } from '@/api/paymentApi'
 import { PageHeader } from '@/pages/dashboard/components/PageHeader'
 import { useQuery } from '@tanstack/react-query'
-import { isSameMonth } from 'date-fns'
 import { PlusIcon } from 'lucide-react'
 
-import { formatRM } from '@/lib/format'
+import { formatRM, isSameMonth } from '@/lib/format'
 
 import { Button } from '@/components/ui/button'
 import { StatStrip } from '@/components/ui/panel-parts'
