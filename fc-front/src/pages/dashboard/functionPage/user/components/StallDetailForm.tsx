@@ -40,7 +40,6 @@ export default function StallDetailForm({
 }: StallFormProps) {
   const queryClient = useQueryClient()
   const price = stall.stallTierNumber?.tierPrice * stall.stallSize || 0
-  const [pending, setPending] = useState(false)
   const [appointmentDate, setAppointmentDate] = useState<Date>()
 
   const mutation = useMutation({
@@ -69,9 +68,7 @@ export default function StallDetailForm({
     return <div className="justify-center p-4">{error?.message}</div>
   }
 
-  async function handleAppointment() {
-    setPending(true)
-
+  function handleAppointment() {
     if (!data?.user?.id) {
       throw new Error('User ID is required')
     }
@@ -86,9 +83,7 @@ export default function StallDetailForm({
       stallNumber: stall.stallNumber,
     }
 
-    await mutation.mutateAsync(values)
-
-    setPending(false)
+    mutation.mutate(values)
   }
 
   return (
@@ -206,7 +201,7 @@ export default function StallDetailForm({
               disabled={mutation.isPending || !appointmentDate}
               onClick={handleAppointment}
             >
-              {pending ? (
+              {mutation.isPending ? (
                 <>
                   Make Appointment
                   <Loader2Icon className="ml-2 h-4 w-4 animate-spin" />

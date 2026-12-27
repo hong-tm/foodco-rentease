@@ -1,4 +1,4 @@
-// Feature journey: a user books a viewing for free stall 3, then the admin approves it.
+// Feature journey: a user books a viewing for free stall 3 (the first request fails, the retry succeeds), then the admin approves it.
 // Proves UI -> POST /api/notifications -> "Notifications" row, then
 // approve -> POST /api/notifications/update-appoitmentStatus (after the undo window) -> notificationRead = true.
 // Usage: node journey-appointment.mjs   (after `source $RUN/env`)
@@ -13,11 +13,31 @@ const user = await open('user', '/dashboard/stall-availability')
 await user.page.getByRole('button', { name: /^3\s*Vacant/ }).click()
 const dialog = user.page.getByRole('dialog', { name: /Stall 3/ })
 await dialog.getByRole('button', { name: 'Pick a date' }).click()
+await user.page.getByRole('button', { name: 'Next month' }).click()
 await user.page.getByRole('grid').getByRole('gridcell', { disabled: false }).last().click()
+await user.page.keyboard.press('Escape')
+const book = dialog.getByRole('button', { name: 'Make Appointment' })
+await user.page.route(
+  (url) => url.pathname === '/api/notifications',
+  (route) =>
+    route.request().method() === 'POST'
+      ? route.fulfill({ status: 500, json: { message: 'Injected failure' } })
+      : route.fallback(),
+)
+await book.click()
+await user.page.getByText('Injected failure').first().waitFor()
+const recovered = await book
+  .locator('.animate-spin')
+  .waitFor({ state: 'detached', timeout: 3_000 })
+  .then(() => book.isEnabled(), () => false)
+step(`failed booking -> button ${recovered ? 'ready to retry' : 'still spinning'}, db: ${row() || '(no appointment for stall 3)'}`)
+step(`screenshot failed: ${await user.shot('appointment-failed')}`)
+await user.page.unrouteAll()
+user.errors.length = 0
 const booked = user.page
   .waitForResponse((r) => new URL(r.url()).pathname === '/api/notifications' && r.request().method() === 'POST', { timeout: 10_000 })
   .catch(() => null)
-await dialog.getByRole('button', { name: 'Make Appointment' }).click()
+await book.click()
 const bookRes = await booked
 step(`user POST /api/notifications -> ${bookRes ? bookRes.status() : 'never sent'}`)
 step(`screenshot user: ${await user.shot('appointment-booked')}`)
@@ -38,7 +58,7 @@ const afterApprove = row()
 step(`db after approve: ${afterApprove}`)
 
 finish(
-  bookRes?.status() === 201 && afterBook === '3||user@verify.test' &&
+  recovered && bookRes?.status() === 201 && afterBook === '3||user@verify.test' &&
     decideRes?.ok() && afterApprove === '3|t|user@verify.test',
   [...user.errors, ...admin.errors],
 )
