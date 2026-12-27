@@ -14,7 +14,9 @@
     "check": "prettier --write .",
     "typecheck": "tsc --noEmit",
     "check:keyframes": "node scripts/check-keyframes.mjs",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:scripts": "node --test \"src/**/*.test.ts\" ../scripts/*.test.mjs",
+    "verify:e2e": "../.agents/skills/verify-foodco/scripts/run-all.sh"
   },
   "dependencies": {
     "@better-fetch/fetch": "^1.3.3",

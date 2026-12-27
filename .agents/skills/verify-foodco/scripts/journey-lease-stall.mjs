@@ -1,18 +1,11 @@
 // Feature journey: admin leases free stall 2 to the seeded rental user.
 // Proves UI -> POST /api/stalls/2 -> Postgres row -> UI state. Exit 0 = pass.
-// Usage: NODE_PATH=/usr/local/lib/node_modules node journey-lease-stall.mjs
-import { execFileSync } from 'node:child_process'
-import { writeFileSync } from 'node:fs'
-import { evidenceDir, open } from './drive.mjs'
+// Usage: node journey-lease-stall.mjs   (after `source $RUN/env`)
+import { journey, open, sql } from './drive.mjs'
 
-const pgPort = process.env.FOODCO_PG_PORT ?? '55432'
-const sql = (q) =>
-  execFileSync('runuser', ['-u', 'postgres', '--', 'psql', '-h', 'localhost', '-p', pgPort, '-U', 'foodco', '-d', 'foodco', '-tAc', q], { encoding: 'utf8' }).trim()
+const { step, finish } = journey('lease-stall')
 const stallRow = () =>
   sql(`select s."stallName", s."rentStatus", u.email from "Stalls" s join "user" u on u.id = s."stallOwner" where s."stallNumber" = 2`)
-
-const log = []
-const step = (msg) => { log.push(msg); console.log(msg) }
 
 step(`db before: ${stallRow()}`)
 const { browser, page, errors, shot } = await open('admin', '/dashboard/stall-availability')
@@ -33,11 +26,9 @@ for (const [field, day] of [['Start Date', '10'], ['End Date', '20']]) {
 const saved = page
   .waitForResponse((r) => r.url().endsWith('/api/stalls/2') && r.request().method() === 'POST', { timeout: 10_000 })
   .catch(() => null)
-const toastSeen = page.getByText('Stall updated successfully').waitFor({ timeout: 10_000 }).then(() => true, () => false)
 await dialog.getByRole('button', { name: 'Update Stall' }).click()
-const [res, toast] = await Promise.all([saved, toastSeen])
+const res = await saved
 step(`POST /api/stalls/2 -> ${res ? res.status() : 'never sent'}`)
-step(`success toast shown: ${toast}`)
 if (res) {
   await page.getByRole('tab', { name: /On lease/ }).click()
   await page.getByRole('button', { name: /Stall 2, Verify Satay Corner/ }).waitFor()
@@ -47,9 +38,4 @@ step(`screenshot after: ${await shot('lease-stall-after')}`)
 const after = stallRow()
 step(`db after: ${after}`)
 await browser.close()
-
-const ok = res?.status() === 200 && after === 'Verify Satay Corner|t|rental@verify.test' && errors.length === 0
-step(errors.length ? `browser errors:\n  ${errors.join('\n  ')}` : 'browser errors: none')
-step(ok ? 'PASS lease-stall' : 'FAIL lease-stall')
-writeFileSync(`${evidenceDir}/lease-stall.log`, `${log.join('\n')}\n`)
-process.exit(ok ? 0 : 1)
+finish(res?.status() === 200 && after === 'Verify Satay Corner|t|rental@verify.test', errors)
