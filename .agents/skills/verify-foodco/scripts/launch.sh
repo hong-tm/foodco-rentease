@@ -14,6 +14,7 @@ EVIDENCE="${EVIDENCE:-$(mktemp -d "${TMPDIR:-/tmp}/foodco-verify-evidence.XXXXXX
 PG_PORT="${PG_PORT:-$(free_port)}"
 APP_PORT="${APP_PORT:-$(free_port)}"
 mkdir -p "$RUN/pg" "$EVIDENCE"
+RUN="$(cd "$RUN" && pwd)" EVIDENCE="$(cd "$EVIDENCE" && pwd)" # used after cd "$APP" and by other scripts
 app_env
 printf 'export FOODCO_VERIFY_RUN=%q FOODCO_VERIFY_EVIDENCE=%q FOODCO_PG_PORT=%q FOODCO_APP_PORT=%q\n' \
   "$RUN" "$EVIDENCE" "$PG_PORT" "$APP_PORT" >"$RUN/env"

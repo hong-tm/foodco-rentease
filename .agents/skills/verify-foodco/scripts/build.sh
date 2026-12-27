@@ -5,6 +5,7 @@ set -euo pipefail
 source "$(dirname "$0")/env.sh"
 out="${1:?usage: build.sh <out-dir>}"
 mkdir -p "$out"
+out="$(cd "$out" && pwd)" # pnpm -C changes directory, so a relative path would land elsewhere
 pnpm -C "$ROOT/fc-back" exec tsc --outDir "$out/dist" >"$out/build-back.log" 2>&1 \
   || { echo "backend build failed; see $out/build-back.log" >&2; tail -20 "$out/build-back.log" >&2; exit 1; }
 NODE_ENV=production pnpm -C "$ROOT/fc-front" exec vite build --outDir "$out/webpage" --emptyOutDir >"$out/build-front.log" 2>&1 \
