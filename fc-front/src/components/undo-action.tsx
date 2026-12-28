@@ -69,42 +69,52 @@ function UndoToastContent({
   )
 }
 
-type Settles = { when: (state: 'settled') => Promise<unknown> }
+let commitQueue: Promise<void> = Promise.resolve()
 
-export function offerUndo(
-  change: Settles,
-  {
-    message,
-    failed,
-    undo,
-    onUndone,
-  }: {
-    message: string
-    failed: string
-    undo: () => Settles
-    onUndone?: () => void
-  },
-) {
+function enqueueCommit(task: () => Promise<unknown>, onFailure: () => void) {
+  commitQueue = commitQueue.then(() =>
+    task().then(
+      () => undefined,
+      () => {
+        onFailure()
+      },
+    ),
+  )
+}
+
+export function scheduleUndoableAction({
+  apply,
+  rollback,
+  commit,
+  message,
+  failed,
+  onUndone,
+}: {
+  apply: () => void
+  rollback: () => void
+  commit: () => Promise<unknown>
+  message: string
+  failed: string
+  onUndone?: () => void
+}) {
+  apply()
+
   const toastId = `undo-${Math.random().toString(36).slice(2)}`
   const startedAt = performance.now()
 
   const undoWindow = createUndoWindow({
     ms: UNDO_WINDOW_MS,
     undo: () => {
-      undo()
-        .when('settled')
-        .catch(() => {
-          toast.error('Undo could not be saved. The change is still in place.')
-        })
+      rollback()
       onUndone?.()
     },
-    onExpired: () => toast.dismiss(toastId),
-  })
-
-  change.when('settled').catch(() => {
-    undoWindow.fail()
-    toast.dismiss(toastId)
-    toast.error(failed)
+    onExpired: () => {
+      toast.dismiss(toastId)
+      enqueueCommit(commit, () => {
+        rollback()
+        toast.error(failed)
+      })
+    },
   })
 
   toast({

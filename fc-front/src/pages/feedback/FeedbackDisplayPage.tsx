@@ -1,8 +1,13 @@
 import { useState } from 'react'
-import { type Feedback } from '@/api/feedbackApi'
-import { changeFeedback, feedbackCollection } from '@/db/feedbackCollection'
+import {
+  deleteFeedback,
+  feedbacksQueryKey,
+  getAllFeedbackQueryOptions,
+  removeFeedbackById,
+  type Feedback,
+} from '@/api/feedbackApi'
 import { PageHeader } from '@/pages/dashboard/components/PageHeader'
-import { useLiveQuery } from '@tanstack/react-db'
+import { useQuery } from '@tanstack/react-query'
 import {
   AngryIcon,
   FrownIcon,
@@ -12,6 +17,7 @@ import {
 } from 'lucide-react'
 
 import { countLabel, formatDate } from '@/lib/format'
+import { queryClient } from '@/lib/query-client'
 import { ratingColor } from '@/lib/rating'
 import { cn } from '@/lib/utils'
 
@@ -46,7 +52,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { offerUndo } from '@/components/undo-action'
+import { scheduleUndoableAction } from '@/components/undo-action'
 
 const mood: Record<
   Feedback['happiness'],
@@ -82,17 +88,9 @@ const levels = [4, 3, 2, 1] as const
 type Sort = 'new' | 'low'
 
 export function FeedbackDisplayPage() {
-  const live = useLiveQuery({
-    query: (q) => q.from({ feedback: feedbackCollection }),
-  })
-  const data = live.data
-  // CollectionStatus: idle | loading | ready | error | crashed | cleaned-up
-  const isPending = live.status === 'loading' || live.status === 'idle'
-  const error =
-    live.status === 'error' || live.status === 'crashed'
-      ? new Error('Failed to load feedback')
-      : null
-  const refetch = () => feedbackCollection.utils.refetch()
+  const { data, isPending, error, refetch } = useQuery(
+    getAllFeedbackQueryOptions,
+  )
   const [level, setLevel] = useState('all')
   const [stall, setStall] = useState('all')
   const [sort, setSort] = useState<Sort>('new')
@@ -421,11 +419,25 @@ function deleteWithUndo(row: Feedback) {
     feedbackContent: row.feedbackContent,
     createdAt: row.createdAt,
   }
-  const change = changeFeedback({ kind: 'delete', feedback })
-  offerUndo(change, {
+  const queryKey = feedbacksQueryKey.feedbacks()
+  scheduleUndoableAction({
+    apply: () => {
+      void queryClient.cancelQueries({ queryKey })
+      queryClient.setQueryData<Feedback[]>(queryKey, (current) =>
+        removeFeedbackById(current, feedback.id),
+      )
+    },
+    rollback: () => {
+      queryClient.setQueryData<Feedback[]>(queryKey, (current) => {
+        const list = current ?? []
+        return list.some((item) => item.id === feedback.id)
+          ? list
+          : [...list, feedback]
+      })
+    },
+    commit: () => deleteFeedback({ id: feedback.id }),
     message: `Feedback ${feedback.id} deleted`,
     failed: `Could not delete feedback ${feedback.id}. It is back in the list.`,
-    undo: () => changeFeedback({ kind: 'restore', feedback }),
     onUndone: () => revealRestoredRow(feedback.id),
   })
 }
