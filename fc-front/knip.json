@@ -2,7 +2,6 @@
   "$schema": "https://unpkg.com/knip@5/schema.json",
   "ignore": [
     "src/components/ui/**",
-    "src/components/animated/**",
     "src/components/CheckoutForm.tsx",
     "src/components/avatar-user.tsx",
     "src/components/date-picker.tsx",
@@ -17,7 +16,6 @@
     "blurhash",
     "icons-react",
     "mariadb",
-    "motion",
     "react-blurhash",
     "react-phone-number-input",
     "vite-plugin-oxlint",

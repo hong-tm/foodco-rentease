@@ -405,3 +405,65 @@ code {
     --fade-end: var(--fade-size);
   }
 }
+
+@layer components {
+  .background-lines-svg {
+    opacity: 1;
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: background-lines-fade 1s ease-out both;
+    }
+  }
+
+  .background-lines-path {
+    opacity: 0.2;
+    stroke-dasharray: 40 240;
+    stroke-dashoffset: 120;
+
+    @media (prefers-reduced-motion: no-preference) {
+      opacity: 0;
+      stroke-dasharray: 50 800;
+      stroke-dashoffset: 800;
+      animation: background-lines-path var(--bg-line-duration, 14s) linear
+        var(--bg-line-delay, 0s) infinite both;
+    }
+  }
+}
+
+@keyframes background-lines-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes background-lines-path {
+  0% {
+    stroke-dashoffset: 800;
+    stroke-dasharray: 50 800;
+    opacity: 0;
+  }
+
+  15% {
+    opacity: 1;
+  }
+
+  55% {
+    opacity: 1;
+  }
+
+  68% {
+    stroke-dashoffset: 0;
+    stroke-dasharray: 20 800;
+    opacity: 0;
+  }
+
+  100% {
+    stroke-dashoffset: 0;
+    stroke-dasharray: 20 800;
+    opacity: 0;
+  }
+}
