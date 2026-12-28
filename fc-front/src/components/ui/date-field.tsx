@@ -1,7 +1,7 @@
 import * as React from 'react'
-import { format, parseISO } from 'date-fns'
 import { CalendarIcon } from 'lucide-react'
 
+import { formatISODate, formatLongDate, parseISODate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 import { Button } from '@/components/ui/button'
@@ -55,15 +55,15 @@ export function DateField({
           }
         >
           <CalendarIcon className="mr-2 h-4 w-4" />
-          {date ? format(date, 'PPP') : <span>{placeholder}</span>}
+          {date ? formatLongDate(date) : <span>{placeholder}</span>}
         </PopoverTrigger>
       </FormControl>
       <PopoverContent className="w-auto p-0" align="start">
         <Calendar
           mode="single"
-          value={date ? format(date, 'yyyy-MM-dd') : null}
+          value={date ? formatISODate(date) : null}
           onValueChange={(next) => {
-            onChange(typeof next === 'string' ? parseISO(next) : undefined)
+            onChange(typeof next === 'string' ? parseISODate(next) : undefined)
             setOpen(false)
           }}
           className={calendarClassName}

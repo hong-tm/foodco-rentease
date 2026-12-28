@@ -82,9 +82,6 @@ importers:
       '@tanstack/redact':
         specifier: ^0.3.1
         version: 0.3.1(patch_hash=0933d1c4ce8702163d15a66a100226acf8a7322e7683c87bb834672c5b669283)(rolldown-vite@7.3.1(@emnapi/core@2.0.0-beta.3)(@emnapi/runtime@2.0.0-beta.3)(@types/node@22.20.7)(jiti@2.7.0)(sass@1.109.0)(yaml@2.9.1))
-      '@types/js-cookie':
-        specifier: ^3.0.6
-        version: 3.0.6
       '@ui-sdk/core':
         specifier: 0.1.0-beta.24
         version: 0.1.0-beta.24
@@ -103,9 +100,6 @@ importers:
       cn:
         specifier: ^0.5.2
         version: 0.5.2
-      date-fns:
-        specifier: ^3.6.0
-        version: 3.6.0
       fc-front:
         specifier: 'file:'
         version: file:(@opentelemetry/api@1.9.1)(@standard-schema/spec@1.1.0)(@tanstack/db@1.0.0-rc.1.8(typescript@5.9.3))(@tanstack/query-core@5.108.7)(@types/react@18.3.32)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(rolldown-vite@7.3.1(@emnapi/core@2.0.0-beta.3)(@emnapi/runtime@2.0.0-beta.3)(@types/node@22.20.7)(jiti@2.7.0)(sass@1.109.0)(yaml@2.9.1))(solid-js@1.9.20)(supports-color@7.2.0)(typescript@5.9.3)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(jsdom@31.0.1(@noble/hashes@2.5.0))(rolldown-vite@7.3.1(@emnapi/core@2.0.0-beta.3)(@emnapi/runtime@2.0.0-beta.3)(@types/node@22.20.7)(jiti@2.7.0)(sass@1.109.0)(yaml@2.9.1)))
@@ -115,9 +109,6 @@ importers:
       icons-react:
         specifier: ^3.7.1
         version: 3.7.1(react@19.3.1)
-      js-cookie:
-        specifier: ^3.0.8
-        version: 3.0.8
       lucide-react:
         specifier: ^0.508.0
         version: 0.508.0(react@19.3.1)
@@ -1756,9 +1747,6 @@ packages:
   '@types/geojson@7946.0.16':
     resolution: {integrity: sha512-6C8nqWur3j98U6+lXDfTUWIfgvZU+EumvpHKcYjujKH7woYyLj2sUmff0tRhrqM7BohUw7Pz3ZB1jj2gW9Fvmg==}
 
-  '@types/js-cookie@3.0.6':
-    resolution: {integrity: sha512-wkw9yd1kEXOPnvEeEV1Go1MmxtBJL0RR79aOTAApecWFVu7w0NNXNqhcWgvw2YgZDYadliXkl14pa3WXw5jlCQ==}
-
   '@types/node@22.20.7':
     resolution: {integrity: sha512-F/Mcc4pD3YwXQCG50hb8BjB5RmrOere6hge7n2XHf0V8tpkZOVEjwYv9Ql7n0MpMn8Bv7+q12P9w6UHsBm0Sfw==}
 
@@ -2069,9 +2057,6 @@ packages:
   data-urls@8.0.0:
     resolution: {integrity: sha512-JQUCCK+/CAGbGGx618PlFZMXH81Jtj7t73CHv9dd/zVWvxgGT2zLFRjnKb+Ng46GIwcy+f7f88qd4duqllK+WQ==}
     engines: {node: ^22.14.0 || >=24.0.0}
-
-  date-fns@3.6.0:
-    resolution: {integrity: sha512-fRHTG8g/Gif+kSh50gaGEdToemgfj74aRX3swtiouboip5JDLAyDE9F11nHMIcvOaXeOC6D7SpNhi7uFyB7Uww==}
 
   debounce-fn@4.0.0:
     resolution: {integrity: sha512-8pYCQiL9Xdcg0UPSD3d+0KMlOjp+KGU5EPwYddgzQ7DATsg4fuUDjQtsYLmWjnk2obnNHgV3vE2Y4jejSOJVBQ==}
@@ -2453,9 +2438,6 @@ packages:
 
   jose@6.3.1:
     resolution: {integrity: sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg==}
-
-  js-cookie@3.0.8:
-    resolution: {integrity: sha512-yeJd4aNAdYZQjaon2bpD/Gb0B/omw7HQOsynXXcOiWVCacbBcPlgn8S/d1X6blFSaHao7ozqtW7NZW19xpCtIw==}
 
   js-tokens@4.0.0:
     resolution: {integrity: sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==}
@@ -4755,8 +4737,6 @@ snapshots:
 
   '@types/geojson@7946.0.16': {}
 
-  '@types/js-cookie@3.0.6': {}
-
   '@types/node@22.20.7':
     dependencies:
       undici-types: 6.21.0
@@ -5013,8 +4993,6 @@ snapshots:
     transitivePeerDependencies:
       - '@noble/hashes'
 
-  date-fns@3.6.0: {}
-
   debounce-fn@4.0.0:
     dependencies:
       mimic-fn: 3.1.0
@@ -5151,17 +5129,14 @@ snapshots:
       '@tanstack/react-query-devtools': 5.108.7(@tanstack/react-query@5.108.7(@types/react@18.3.32)(react@19.3.1))(@types/react@18.3.32)(react@19.3.1)
       '@tanstack/react-router': 1.171.0(@types/react@18.3.32)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/redact': 0.3.1(patch_hash=0933d1c4ce8702163d15a66a100226acf8a7322e7683c87bb834672c5b669283)(rolldown-vite@7.3.1(@emnapi/core@2.0.0-beta.3)(@emnapi/runtime@2.0.0-beta.3)(@types/node@22.20.7)(jiti@2.7.0)(sass@1.109.0)(yaml@2.9.1))
-      '@types/js-cookie': 3.0.6
       '@ui-sdk/core': 0.1.0-beta.24
       '@ui-sdk/react': 0.1.0-beta.24(@types/react@18.3.32)(@ui-sdk/core@0.1.0-beta.24)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       better-auth: 1.7.30(@opentelemetry/api@1.9.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(solid-js@1.9.20)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(jsdom@31.0.1(@noble/hashes@2.5.0))(rolldown-vite@7.3.1(@emnapi/core@2.0.0-beta.3)(@emnapi/runtime@2.0.0-beta.3)(@types/node@22.20.7)(jiti@2.7.0)(sass@1.109.0)(yaml@2.9.1)))
       blurhash: 2.0.5
       class-variance-authority: 0.7.1
       cn: 0.5.2
-      date-fns: 3.6.0
       hono: 4.13.24
       icons-react: 3.7.1(react@19.3.1)
-      js-cookie: 3.0.8
       lucide-react: 0.508.0(react@19.3.1)
       mariadb: 3.5.5
       oxlint: 1.97.0
@@ -5402,8 +5377,6 @@ snapshots:
   jiti@2.7.0: {}
 
   jose@6.3.1: {}
-
-  js-cookie@3.0.8: {}
 
   js-tokens@4.0.0: {}
 

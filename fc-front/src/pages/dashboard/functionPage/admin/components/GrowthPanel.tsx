@@ -3,14 +3,15 @@ import { fetchStallsQueryOptions } from '@/api/stallApi'
 import type { AppPath } from '@/pages/dashboard/components/nav-data'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+
 import {
   addMonths,
-  format,
+  formatShortMonth,
+  formatShortMonthYear,
   isSameMonth,
   startOfMonth,
   subMonths,
-} from 'date-fns'
-
+} from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 import { Button } from '@/components/ui/button'
@@ -60,7 +61,7 @@ function Trend({
           data={series}
           series={[{ key: 'value', label: title, color }]}
           colorOf={(point) =>
-            point.label === format(new Date(), 'MMM')
+            point.label === formatShortMonth(new Date())
               ? color
               : 'var(--chart-1-soft)'
           }
@@ -82,7 +83,7 @@ export default function GrowthPanel({ className }: { className?: string }) {
     startOfMonth(addMonths(now, i - 3)),
   )
   const starts = startMonths.map((month) => ({
-    label: format(month, 'MMM'),
+    label: formatShortMonth(month),
     value: (stalls.data?.stall ?? []).filter(
       (stall) => stall.startAt && isSameMonth(new Date(stall.startAt), month),
     ).length,
@@ -91,7 +92,7 @@ export default function GrowthPanel({ className }: { className?: string }) {
     startOfMonth(subMonths(now, 5 - i)),
   )
   const signups = signupMonths.map((month) => ({
-    label: format(month, 'MMM'),
+    label: formatShortMonth(month),
     value: (users.data?.users ?? []).filter((user) =>
       isSameMonth(new Date(user.createdAt), month),
     ).length,
@@ -132,7 +133,7 @@ export default function GrowthPanel({ className }: { className?: string }) {
       <Trend
         title="New rental starts"
         total={startTotal}
-        note={`Lease${startTotal === 1 ? '' : 's'} starting, ${format(startMonths[0], 'MMM')} to ${format(startMonths[5], 'MMM yyyy')}`}
+        note={`Lease${startTotal === 1 ? '' : 's'} starting, ${formatShortMonth(startMonths[0])} to ${formatShortMonthYear(startMonths[5])}`}
         link="Open tenants"
         to="/dashboard/tenant-information"
         series={starts}
@@ -142,7 +143,7 @@ export default function GrowthPanel({ className }: { className?: string }) {
       <Trend
         title="New registrations"
         total={signupTotal}
-        note={`Account${signupTotal === 1 ? '' : 's'} created, ${format(signupMonths[0], 'MMM')} to ${format(signupMonths[5], 'MMM yyyy')}`}
+        note={`Account${signupTotal === 1 ? '' : 's'} created, ${formatShortMonth(signupMonths[0])} to ${formatShortMonthYear(signupMonths[5])}`}
         link="Open users"
         to="/dashboard/admin"
         series={signups}

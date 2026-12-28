@@ -1,4 +1,4 @@
-import { differenceInCalendarDays } from 'date-fns'
+import { differenceInCalendarDays } from './format'
 
 /** Days before its end date that a lease counts as ending soon. */
 export const ENDING_SOON_DAYS = 30

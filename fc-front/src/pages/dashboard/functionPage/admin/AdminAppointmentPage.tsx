@@ -1,6 +1,7 @@
 import { useNotificationRows } from '@/db/notificationsCollection'
 import { PageHeader } from '@/pages/dashboard/components/PageHeader'
-import { startOfDay } from 'date-fns'
+
+import { startOfDay } from '@/lib/format'
 
 import AdminAppointmentTable from './components/AdminAppointmentTable'
 

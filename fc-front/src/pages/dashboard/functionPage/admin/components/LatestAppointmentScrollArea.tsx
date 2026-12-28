@@ -2,9 +2,8 @@ import { fetchUsersQueryOptions } from '@/api/adminApi'
 import { getAllNotificationQueryOptions } from '@/api/notificationApi'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { startOfDay } from 'date-fns'
 
-import { formatDate } from '@/lib/format'
+import { formatDate, startOfDay } from '@/lib/format'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
