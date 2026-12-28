@@ -1,8 +1,7 @@
+import { Suspense, lazy } from 'react'
 import { useSession } from '@/api/adminApi'
 import { stallsQueryKey } from '@/api/stallApi'
 import { ResponsiveSheetDialog } from '@/pages/dashboard/components/ResponsiveSheetDialog'
-import UpdateStallForm from '@/pages/dashboard/functionPage/admin/components/UpdateStallForm'
-import StallDetailForm from '@/pages/dashboard/functionPage/user/components/StallDetailForm'
 import type { StallUserAttributes } from '@server/db/userModel'
 import { useQueryClient } from '@tanstack/react-query'
 
@@ -15,6 +14,15 @@ import {
   timeLeftLabel,
 } from '@/lib/stall-lease'
 import { cn } from '@/lib/utils'
+
+const UpdateStallForm = lazy(
+  () =>
+    import('@/pages/dashboard/functionPage/admin/components/UpdateStallForm'),
+)
+const StallDetailForm = lazy(
+  () =>
+    import('@/pages/dashboard/functionPage/user/components/StallDetailForm'),
+)
 
 /** Stall details: admins edit the stall, everyone else can apply for it. */
 export function StallDialog({
@@ -73,11 +81,13 @@ export function StallDialog({
           </div>
         </dl>
       )}
-      {session.user.role === 'admin' ? (
-        <UpdateStallForm stall={stall} onSubmit={handleSubmit} />
-      ) : (
-        <StallDetailForm stall={stall} onSubmit={handleSubmit} />
-      )}
+      <Suspense fallback={null}>
+        {session.user.role === 'admin' ? (
+          <UpdateStallForm stall={stall} onSubmit={handleSubmit} />
+        ) : (
+          <StallDetailForm stall={stall} onSubmit={handleSubmit} />
+        )}
+      </Suspense>
     </ResponsiveSheetDialog>
   )
 }

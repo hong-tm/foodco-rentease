@@ -1,9 +1,9 @@
-import {
+import type {
   createFeedbackSchema,
   restoreFeedbackSchema,
 } from '@server/lib/sharedType'
 import { queryOptions } from '@tanstack/react-query'
-import { z } from 'zod/v4'
+import type { z } from 'zod/v4'
 
 import { api } from '@/lib/api'
 import { authClient } from '@/lib/auth-client'

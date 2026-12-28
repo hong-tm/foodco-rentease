@@ -3,9 +3,9 @@ import type {
   StallUserAttributes,
   UserAttributes,
 } from '@server/db/userModel'
-import { updateStallSchema } from '@server/lib/sharedType'
+import type { updateStallSchema } from '@server/lib/sharedType'
 import type { UseQueryOptions } from '@tanstack/react-query'
-import { z } from 'zod/v4'
+import type { z } from 'zod/v4'
 
 import { api } from '@/lib/api'
 
