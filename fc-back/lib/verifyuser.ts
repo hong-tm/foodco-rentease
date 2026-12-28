@@ -31,10 +31,6 @@ export function adminVerify() {
       return c.json({ error: 'You are not an Admin!' }, 403)
     }
 
-    console.log(
-      'AdminVerify - Admin verification successful for user:',
-      user.id,
-    )
     await next()
   })
 }

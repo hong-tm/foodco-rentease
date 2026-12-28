@@ -13,8 +13,12 @@ export async function canReadStallOwners(user: SessionUser) {
   return success
 }
 
-export async function stallsVisibleTo(user: SessionUser, stalls: Stall[]) {
-  if (await canReadStallOwners(user)) {
+export async function stallsVisibleTo(
+  user: SessionUser,
+  stalls: Stall[],
+  canReadOwners?: boolean,
+) {
+  if (canReadOwners ?? (await canReadStallOwners(user))) {
     return stalls
   }
   for (const stall of stalls) {
