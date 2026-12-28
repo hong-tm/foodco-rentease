@@ -53,9 +53,13 @@ export default defineConfig(({ command }) => {
               },
               {
                 name: 'ui-core',
+                priority: 20,
+                test: /[\\/]src[\\/]components[\\/]ui[\\/](button|card|input|label|separator)\.[jt]sx?$/,
+              },
+              {
+                name: 'dashboard-ui',
                 priority: 15,
-                test: /[\\/]src[\\/]components[\\/]ui[\\/](button|badge|card|panel|panel-parts|separator|skeleton|table|avatar|input|label|spinner|empty|scroll-area|input-group|breadcrumb|button-group)\.[jt]sx?$/,
-                minSize: 1000,
+                test: /[\\/]src[\\/]components[\\/]ui[\\/](badge|panel|panel-parts|skeleton|table|avatar|spinner|empty|scroll-area|input-group|breadcrumb|button-group)\.[jt]sx?$/,
               },
             ],
           },

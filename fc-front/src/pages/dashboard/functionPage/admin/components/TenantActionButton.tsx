@@ -1,6 +1,5 @@
-import { useState } from 'react'
+import { Suspense, lazy, useState } from 'react'
 import { sendReminderEmail } from '@/api/adminApi'
-import { ResponsiveAlertDialog } from '@/pages/dashboard/components/ResponsiveAlertDialog'
 import { useMutation } from '@tanstack/react-query'
 import { MailIcon } from 'lucide-react'
 
@@ -8,6 +7,12 @@ import { cn } from '@/lib/utils'
 
 import { Button } from '@/components/ui/button'
 import { toast } from '@/components/ui/toast'
+
+const ResponsiveAlertDialog = lazy(() =>
+  import('@/pages/dashboard/components/ResponsiveAlertDialog').then((m) => ({
+    default: m.ResponsiveAlertDialog,
+  })),
+)
 
 type UserAction = {
   userName: string
@@ -62,17 +67,21 @@ export function TenantActionButton({
 
   return (
     <>
-      <ResponsiveAlertDialog
-        title="Send this reminder email?"
-        description={
-          email?.description ??
-          `A payment reminder goes to ${userName} for stall ${userStallId}.`
-        }
-        confirmLabel="Send reminder"
-        onClick={handlerReminderEmail}
-        open={openSendReminder}
-        setOpen={setOpenSendReminder}
-      />
+      {openSendReminder ? (
+        <Suspense fallback={null}>
+          <ResponsiveAlertDialog
+            title="Send this reminder email?"
+            description={
+              email?.description ??
+              `A payment reminder goes to ${userName} for stall ${userStallId}.`
+            }
+            confirmLabel="Send reminder"
+            onClick={handlerReminderEmail}
+            open={openSendReminder}
+            setOpen={setOpenSendReminder}
+          />
+        </Suspense>
+      ) : null}
       <Button
         variant="outline"
         size="sm"
