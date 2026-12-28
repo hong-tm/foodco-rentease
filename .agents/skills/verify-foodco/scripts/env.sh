@@ -13,13 +13,15 @@ RUN="${FOODCO_VERIFY_RUN:-}"
 EVIDENCE="${FOODCO_VERIFY_EVIDENCE:-}"
 PG_PORT="${FOODCO_PG_PORT:-}"
 APP_PORT="${FOODCO_APP_PORT:-}"
+STRIPE_PORT="${FOODCO_STRIPE_PORT:-}"
 
 # Call after RUN/EVIDENCE/ports are set. Cloudflare's published Turnstile test secret: siteverify
 # always passes for the dummy token. Every other third-party value is a placeholder, so Resend,
-# Stripe, OAuth and Sentry calls fail on purpose.
+# OAuth and Sentry calls fail on purpose. Stripe calls go to $STRIPE_PORT on this machine, where only
+# a journey that starts fake-stripe.mjs answers.
 app_env() {
   BASE_URL="http://localhost:$APP_PORT"
-  export FOODCO_VERIFY_RUN="$RUN" FOODCO_VERIFY_EVIDENCE="$EVIDENCE" FOODCO_PG_PORT="$PG_PORT" FOODCO_APP_PORT="$APP_PORT"
+  export FOODCO_VERIFY_RUN="$RUN" FOODCO_VERIFY_EVIDENCE="$EVIDENCE" FOODCO_PG_PORT="$PG_PORT" FOODCO_APP_PORT="$APP_PORT" FOODCO_STRIPE_PORT="$STRIPE_PORT"
   export NODE_ENV=development PORT="$APP_PORT" LOG_LEVEL=info \
     BETTER_AUTH_SECRET=verify-only-secret-0123456789abcdef \
     BETTER_AUTH_URL="$BASE_URL" ALLOWED_ORIGINS="$BASE_URL" \
@@ -29,7 +31,8 @@ app_env() {
     TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA \
     PG_USER=foodco PG_PASSWORD=verify PG_DATABASE=foodco PG_PORT="$PG_PORT" \
     STRIPE_SECRET_KEY=sk_test_placeholder STRIPE_DOMAIN="$BASE_URL" \
-    STRIPE_WEBHOOK_SECRET=whsec_placeholder STRIPE_WEBHOOK_ENDPOINT_SECRET=whsec_placeholder
+    STRIPE_WEBHOOK_SECRET=whsec_placeholder STRIPE_WEBHOOK_ENDPOINT_SECRET=whsec_placeholder \
+    STRIPE_API_URL="http://127.0.0.1:$STRIPE_PORT"
   unset SENTRY_DSN SENTRY_DNS  # empty string fails the schema; unset falls back to the default
 }
 

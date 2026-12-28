@@ -9,7 +9,7 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/foodco-verify-all.XXXXXX") || { echo "mktemp f
 chmod 755 "$work"
 trap 'FOODCO_VERIFY_RUN="$FOODCO_VERIFY_RUN" "$SKILL/scripts/teardown.sh" >/dev/null 2>&1; rm -rf "$work"' EXIT
 export FOODCO_VERIFY_EVIDENCE="${FOODCO_VERIFY_EVIDENCE:-$(mktemp -d "${TMPDIR:-/tmp}/foodco-verify-evidence.XXXXXX")}"
-export FOODCO_PG_PORT="${FOODCO_PG_PORT:-$(free_port)}" FOODCO_APP_PORT="${FOODCO_APP_PORT:-$(free_port)}"
+export FOODCO_PG_PORT="${FOODCO_PG_PORT:-$(free_port)}" FOODCO_APP_PORT="${FOODCO_APP_PORT:-$(free_port)}" FOODCO_STRIPE_PORT="${FOODCO_STRIPE_PORT:-$(free_port)}"
 export FOODCO_VERIFY_APP="$work/app" FOODCO_VERIFY_RUN="$work/run"
 mkdir -p "$FOODCO_VERIFY_EVIDENCE"
 "$SKILL/scripts/build.sh" "$FOODCO_VERIFY_APP" >/dev/null || exit 1

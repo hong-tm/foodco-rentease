@@ -27,6 +27,7 @@ import {
 import env, { allowedOrigins } from './env.js'
 import { initSentry } from './instrument.js'
 import { auth, type AuthType } from './lib/auth.js'
+import { scheduleReconciliation } from './lib/reconcile.js'
 import { feedbacksRoute } from './routes/feedbacksRoute.js'
 import { notificationsRoutes } from './routes/notificationsRoutes.js'
 import { paymentRoutes } from './routes/paymentRoutes.js'
@@ -158,6 +159,7 @@ app.use(
   rateLimiter<AuthType>({
     windowMs: 3 * 60 * 1000, // 3 minutes
     limit: 300,
+    skip: (c) => c.req.path === '/api/payments/webhook',
     standardHeaders: 'draft-7', // draft-6: `RateLimit-*` headers; draft-7: combined `RateLimit` header
     message: { message: 'Too many requests, please try again later.' },
     keyGenerator: (c) => {
@@ -241,5 +243,11 @@ serve(
     console.log(`Server is running on http://localhost:${info.port}`)
   },
 )
+
+if (env.NODE_ENV === 'production' || env.STRIPE_API_URL) {
+  scheduleReconciliation()
+} else {
+  console.log('Payment reconciliation is off outside production')
+}
 
 export type ApiRoutes = typeof apiRoutes

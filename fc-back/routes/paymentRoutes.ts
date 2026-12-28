@@ -1,17 +1,23 @@
 import { Hono } from 'hono'
 import { zValidator } from '@hono/zod-validator'
 import { Parser } from '@json2csv/plainjs'
+import * as Sentry from '@sentry/node'
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
-import Stripe from 'stripe'
 
 import {
   Notification as NotificationTable,
   Payment as PaymentTable,
   Stall as StallTable,
-  user as UserTable,
 } from '../db/userModel.js'
 import env from '../env.js'
 import type { AuthType } from '../lib/auth.js'
+import {
+  PaymentNeedsReview,
+  PaymentRefused,
+  isStallPayment,
+  settle,
+  stripe,
+} from '../lib/settlement.js'
 import {
   confirmPaymentSchema,
   createPaymentRecordSchema,
@@ -40,26 +46,6 @@ function logFailure(
   c.var.logger.error({ cause: error.cause, message: error.message }, label)
 }
 
-const stripeApi = env.STRIPE_API_URL ? new URL(env.STRIPE_API_URL) : null
-
-const stripe = new Stripe(env.STRIPE_SECRET_KEY, {
-  apiVersion: '2025-02-24.acacia',
-  ...(stripeApi && {
-    host: stripeApi.hostname,
-    port: stripeApi.port,
-    protocol: stripeApi.protocol === 'http:' ? 'http' : 'https',
-  }),
-})
-
-class PaymentRefused extends Error {
-  constructor(
-    message: string,
-    readonly status: 400 | 403 | 404 | 409,
-  ) {
-    super(message)
-  }
-}
-
 async function chargeFor(
   viewer: SessionUser,
   stallId: number,
@@ -74,6 +60,7 @@ async function chargeFor(
       amount: Number(bill.paymentAmount),
       stallId: bill.stallId,
       paymentType: bill.paymentType,
+      wasTenant: true,
     }
   }
 
@@ -106,79 +93,8 @@ async function chargeFor(
     amount: Number(stall.stallTierNumber.tierPrice) * Number(stall.stallSize),
     stallId,
     paymentType: 'rental',
+    wasTenant: assigned,
   }
-}
-
-async function settle(intent: Stripe.PaymentIntent, viewer: SessionUser) {
-  const { billId, paymentType } = intent.metadata
-  const stallId = Number(intent.metadata.stallId)
-
-  return PaymentTable.sequelize.transaction(async (transaction) => {
-    const existing = await PaymentTable.findByPk(intent.id, { transaction })
-    if (existing) return existing
-
-    if (billId) {
-      await PaymentTable.update(
-        { paymentStatus: true, paymentId: intent.id },
-        { where: { paymentId: billId, userId: viewer.id }, transaction },
-      )
-      return PaymentTable.findByPk(intent.id, { transaction })
-    }
-
-    const refunds = await stripe.refunds.list({
-      payment_intent: intent.id,
-      limit: 1,
-    })
-    if (refunds.data.length > 0) {
-      throw new PaymentRefused('This payment was refunded.', 409)
-    }
-
-    const stall = await StallTable.findByPk(stallId, {
-      transaction,
-      lock: true,
-    })
-    if (!stall) throw new PaymentRefused('This stall no longer exists.', 404)
-    if (stall.rentStatus && stall.stallOwner !== viewer.id) {
-      await stripe.refunds.create(
-        { payment_intent: intent.id },
-        { idempotencyKey: `refund-${intent.id}` },
-      )
-      throw new PaymentRefused(
-        'Someone else took this stall first. Your payment was refunded.',
-        409,
-      )
-    }
-
-    const payment = await PaymentTable.create(
-      {
-        paymentId: intent.id,
-        stallId,
-        userId: viewer.id,
-        paymentAmount: (intent.amount / 100).toFixed(2),
-        paymentType,
-        paymentStatus: true,
-        paymentDate: new Date(intent.created * 1000),
-      },
-      { transaction },
-    )
-
-    const keepsLease =
-      stall.stallOwner === viewer.id && stall.startAt && stall.endAt
-    const today = new Date()
-    const endAt = new Date(today)
-    endAt.setFullYear(today.getFullYear() + 1)
-    await stall.update(
-      keepsLease
-        ? { stallOwner: viewer.id, rentStatus: true }
-        : { stallOwner: viewer.id, rentStatus: true, startAt: today, endAt },
-      { transaction },
-    )
-    await UserTable.update(
-      { role: 'rental' },
-      { where: { id: viewer.id, role: 'user' }, transaction },
-    )
-    return payment
-  })
 }
 
 export const paymentRoutes = new Hono<AuthType>()
@@ -223,6 +139,7 @@ export const paymentRoutes = new Hono<AuthType>()
             userId: viewer.id,
             paymentType: charge.paymentType,
             billId: billId ?? '',
+            wasTenant: String(charge.wasTenant),
           },
         })
 
@@ -247,7 +164,9 @@ export const paymentRoutes = new Hono<AuthType>()
       const { paymentIntentId } = c.req.valid('json')
 
       const { data: intent, error: lookupError } = await tryCatch(
-        stripe.paymentIntents.retrieve(paymentIntentId),
+        stripe.paymentIntents.retrieve(paymentIntentId, {
+          expand: ['latest_charge'],
+        }),
       )
       if (lookupError) {
         logFailure(c, lookupError, 'Confirm Payment Lookup Error')
@@ -268,7 +187,12 @@ export const paymentRoutes = new Hono<AuthType>()
         return c.json(summary, 200)
       }
 
-      const { error } = await tryCatch(settle(intent, viewer))
+      const charge = intent.latest_charge
+      const paidAt =
+        charge && typeof charge !== 'string'
+          ? new Date(charge.created * 1000)
+          : new Date()
+      const { error } = await tryCatch(settle(intent, paidAt))
       if (error instanceof PaymentRefused) {
         return c.json({ message: error.message }, error.status)
       }
@@ -279,6 +203,48 @@ export const paymentRoutes = new Hono<AuthType>()
       return c.json(summary, 200)
     },
   )
+  .post('/webhook', async (c) => {
+    const { data: event, error: unsigned } = await tryCatch(
+      stripe.webhooks.constructEventAsync(
+        await c.req.text(),
+        c.req.header('stripe-signature') ?? '',
+        env.STRIPE_WEBHOOK_SECRET,
+      ),
+    )
+    if (unsigned) {
+      logFailure(c, unsigned, 'Stripe Webhook Signature Error')
+      return c.json({ message: 'Invalid signature.' }, 400)
+    }
+    if (event.type === 'refund.failed') {
+      const { payment_intent: paymentId, failure_reason: reason } =
+        event.data.object
+      const message = `Stripe could not refund ${paymentId}: ${reason}`
+      console.error(message)
+      Sentry.captureMessage(message, 'error')
+      return c.json({ received: true }, 200)
+    }
+    if (
+      event.type !== 'payment_intent.succeeded' ||
+      !isStallPayment(event.data.object)
+    ) {
+      return c.json({ received: true }, 200)
+    }
+
+    const { error } = await tryCatch(
+      settle(event.data.object, new Date(event.created * 1000)),
+    )
+    if (error) logFailure(c, error, 'Stripe Webhook Settlement Error')
+    if (error instanceof PaymentNeedsReview) {
+      Sentry.captureMessage(
+        `Payment ${event.data.object.id} needs a person: ${error.message}`,
+        'error',
+      )
+    }
+    if (error && !(error instanceof PaymentRefused)) {
+      return c.json({ message: 'Internal Server Error' }, 500)
+    }
+    return c.json({ received: true }, 200)
+  })
   .post(
     '/create-utility-payment',
     adminVerify(),

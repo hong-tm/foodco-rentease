@@ -26,11 +26,11 @@ $S/launch.sh            # builds into the run dir, then starts; --no-build serve
 source <run dir>/env    # launch.sh prints this line last; every other script needs it
 ```
 
-What it does: picks a fresh `mktemp` run dir and two free ports, `initdb`s a cluster in `<run>/pg` (as the `postgres` OS user when run as root), builds (`build.sh`), creates the schema from the app's own Sequelize models (`seed.mjs`; main has no migration step), seeds data, starts the app, then runs doctor. Ready = doctor prints `doctor: OK`. Two launches never share a port, run dir or build, so parallel runs are safe.
+What it does: picks a fresh `mktemp` run dir and three free ports, `initdb`s a cluster in `<run>/pg` (as the `postgres` OS user when run as root), builds (`build.sh`), creates the schema from the app's own Sequelize models (`seed.mjs`; main has no migration step), seeds data, starts the app, then runs doctor. Ready = doctor prints `doctor: OK`. Two launches never share a port, run dir or build, so parallel runs are safe.
 
 Seed data: users `admin@verify.test`, `rental@verify.test`, `user@verify.test` (password `Verify-pass-123`, email verified); tiers Standard/Premium/Corner; stalls 1–8, stall 1 leased to the rental user, 2–8 free; one feedback on stall 1.
 
-Override with env: `FOODCO_VERIFY_RUN` (run dir), `FOODCO_VERIFY_EVIDENCE`, `FOODCO_PG_PORT`, `FOODCO_APP_PORT`, `FOODCO_VERIFY_APP` (prebuilt app dir for `--no-build`). launch.sh records them in `<run>/env` and refuses to start if that file exists: one instance per run dir, never drive one you did not start.
+Override with env: `FOODCO_VERIFY_RUN` (run dir), `FOODCO_VERIFY_EVIDENCE`, `FOODCO_PG_PORT`, `FOODCO_APP_PORT`, `FOODCO_STRIPE_PORT`, `FOODCO_VERIFY_APP` (prebuilt app dir for `--no-build`). launch.sh records them in `<run>/env` and refuses to start if that file exists: one instance per run dir, never drive one you did not start.
 
 Prerequisite: Postgres server binaries under `/usr/lib/postgresql/*/bin` (`apt install postgresql`; the system service can stay disabled).
 
@@ -75,7 +75,7 @@ Kills the app pid from `app.pid`, stops the Postgres cluster, deletes the run di
 
 ## What this does not cover
 
-Placeholders in `env.sh` make these fail on purpose: email delivery (Resend; journeys read tokens from the `verification` table instead), Stripe checkout, Google/GitHub OAuth, Sentry. The real Turnstile challenge is never solved (see `features/sign-in.md`). Verify those paths elsewhere or add test credentials through `request_secret`, never by pasting keys.
+Placeholders in `env.sh` make these fail on purpose: email delivery (Resend; journeys read tokens from the `verification` table instead), the real Stripe (card form, Stripe's own webhook delivery; `fake-stripe.mjs` stands in for its API), Google/GitHub OAuth, Sentry. The real Turnstile challenge is never solved (see `features/sign-in.md`). Verify those paths elsewhere or add test credentials through `request_secret`, never by pasting keys.
 
 ## Feature map
 
