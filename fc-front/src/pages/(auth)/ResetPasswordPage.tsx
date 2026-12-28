@@ -6,8 +6,6 @@ import { Loader2Icon } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod/v4'
 
-import { authClient } from '@/lib/auth-client'
-
 import { BackgroundLines } from '@/components/ui/background-lines'
 import { Button } from '@/components/ui/button'
 import {
@@ -42,6 +40,7 @@ export default function ResetPasswordPage() {
   const { token } = useSearch({ from: '/reset-password' })
 
   async function onSubmit(values: z.infer<typeof resetPasswordFormSchema>) {
+    const { authClient } = await import('@/lib/auth-client')
     await authClient.resetPassword({
       newPassword: values.password,
       token,

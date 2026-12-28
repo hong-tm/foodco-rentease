@@ -7,8 +7,6 @@ import { Loader2Icon } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod/v4'
 
-import { authClient } from '@/lib/auth-client'
-
 import { BackgroundLines } from '@/components/ui/background-lines'
 import { Button } from '@/components/ui/button'
 import {
@@ -53,6 +51,7 @@ export default function SignUpPage() {
 
     const { name, email, password, token } = values
 
+    const { authClient } = await import('@/lib/auth-client')
     await authClient.signUp.email({
       email,
       password,

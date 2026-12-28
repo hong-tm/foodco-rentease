@@ -8,7 +8,6 @@ import type { Stripe } from '@stripe/stripe-js'
 import { queryOptions } from '@tanstack/react-query'
 
 import { api } from '@/lib/api'
-import { authClient } from '@/lib/auth-client'
 
 export type { PaymentRecord }
 
@@ -30,11 +29,6 @@ export function getStripe() {
 
 // API Functions
 export async function getAllPaymentRecords(): Promise<PaymentRecord[]> {
-  const session = await authClient.getSession()
-  const token = session?.data?.session?.token
-
-  if (!token) throw new Error('No token found')
-
   const res = await api.payments.records.$get()
 
   if (!res.ok) {
@@ -85,11 +79,6 @@ export const confirmPaymentQueryOptions = (paymentIntentId: string) =>
 export async function createUtilityPaymentRecord(
   data: CreatePaymentRecordRequest,
 ): Promise<PaymentRecord> {
-  const session = await authClient.getSession()
-  const token = session?.data?.session?.token
-
-  if (!token) throw new Error('No token found')
-
   const res = await api.payments['create-utility-payment'].$post({
     json: data,
   })

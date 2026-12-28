@@ -21,10 +21,7 @@ export function RentalDashboard() {
     ...fetchStallCurrentQueryOptions(userId),
     enabled: Boolean(userId),
   })
-  const paymentsQuery = useQuery({
-    ...getAllPaymentRecordsQueryOptions,
-    enabled: Boolean(userId),
-  })
+  const paymentsQuery = useQuery(getAllPaymentRecordsQueryOptions)
 
   const stalls = (stallsQuery.data?.stalls ?? [])
     .filter((stall) => stall.rentStatus)

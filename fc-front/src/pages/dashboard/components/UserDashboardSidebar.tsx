@@ -20,8 +20,6 @@ import {
   UsersIcon,
 } from 'lucide-react'
 
-import { authClient } from '@/lib/auth-client'
-
 import { Button } from '@/components/ui/button'
 import {
   Sidebar,
@@ -100,6 +98,7 @@ export default function UserDashboardSidebar({
 
   const stopImpersonUser = async () => {
     try {
+      const { authClient } = await import('@/lib/auth-client')
       await authClient.admin.stopImpersonating()
       // Optimistically update the session data
       queryClient.setQueryData(
