@@ -42,6 +42,7 @@ every fc-back import.
 Hard invariants:
 
 - Unit tests are few (`pnpm -C fc-front test`); a UI change needs before/after screenshots as its proof.
+- Oracle tests cover the password form rules (`pnpm -C fc-back oracles:gaps`). Before you touch `fc-back/tests/` or the password schemas in `fc-back/lib/sharedType.ts`, read `fc-back/AGENTS.md`.
 - Behavior changes are proven on the running app with `.agents/skills/verify-foodco` (own Postgres + seed, Playwright journeys that check the API call and the DB row). A toast or a passing typecheck is not proof. A UI change that moves a label a journey uses updates that journey in the same PR; `verify:e2e` runs on every PR.
 - Formatting is prettier's call: run `pnpm -C fc-front check` / `-C fc-back check` before committing.
 - 纠正 agent 一次，能机械判定的就写成检查：加进 `scripts/check-guardrails.mjs` 的 `RULES`，或 oxlint 规则，不往本文件加话。计数降了跑 `node scripts/check-guardrails.mjs --update` 锁定；基线只能手改调高，评审能看到。

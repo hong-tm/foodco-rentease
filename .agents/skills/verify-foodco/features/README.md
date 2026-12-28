@@ -20,6 +20,7 @@ Maintained recipes for the user-facing features. Read this index, then the featu
 |---|---|---|---|
 | sign-in | [sign-in.md](sign-in.md) | all | API only (`login.mjs`) |
 | forgot-password | [forgot-password.md](forgot-password.md) | anon | `journey-forgot-password.mjs` |
+| password-policy | [forgot-password.md](forgot-password.md) | anon, user | `journey-password-policy.mjs` |
 | admin-overview | [admin-overview.md](admin-overview.md) | admin | `drive.mjs` snapshot |
 | lease-stall | [lease-stall.md](lease-stall.md) | admin | `journey-lease-stall.mjs` |
 | utility-bill | [utility-bill.md](utility-bill.md) | admin | `journey-utility-bill.mjs` |
