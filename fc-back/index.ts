@@ -1,6 +1,6 @@
 import { Hono, type MiddlewareHandler } from 'hono'
 import { cors } from 'hono/cors'
-import { etag } from 'hono/etag'
+import { RETAINED_304_HEADERS, etag } from 'hono/etag'
 import { prettyJSON } from 'hono/pretty-json'
 import { serve } from '@hono/node-server'
 import { serveStatic } from '@hono/node-server/serve-static'
@@ -221,6 +221,44 @@ app.use(
     // store: ... , // Redis, MemoryStore, etc. See below.
   }),
 )
+
+const PUBLIC_CACHEABLE_API_PATHS = new Set([
+  '/api/stalls/numbers',
+  '/api/stalls/tierPrices',
+])
+
+const API_ETAG_PATHS = [
+  '/api/stalls/*',
+  '/api/payments/records',
+  '/api/feedbacks/*',
+  '/api/notifications/*',
+  '/api/users/*',
+] as const
+
+const apiEtag = etag({
+  weak: true,
+  retainedHeaders: [
+    ...RETAINED_304_HEADERS,
+    'access-control-allow-origin',
+    'access-control-allow-credentials',
+    'access-control-expose-headers',
+  ],
+})
+
+const apiCacheControl: MiddlewareHandler<AuthType> = async (c, next) => {
+  await next()
+  if (c.req.method !== 'GET' || !c.res.ok) return
+  const cacheControl = PUBLIC_CACHEABLE_API_PATHS.has(c.req.path)
+    ? 'public, max-age=60, stale-while-revalidate=300'
+    : 'private, no-cache'
+  c.header('Cache-Control', cacheControl)
+  c.res.headers.set('Cache-Control', cacheControl)
+  c.header('Vary', 'Accept-Encoding', { append: true })
+}
+
+for (const path of API_ETAG_PATHS) {
+  app.use(path, apiEtag, apiCacheControl)
+}
 
 export const apiRoutes = app
   .basePath('/api')
