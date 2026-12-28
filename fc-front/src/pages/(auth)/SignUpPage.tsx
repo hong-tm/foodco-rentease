@@ -30,7 +30,6 @@ import { Input } from '@/components/ui/input'
 import { PasswordInput } from '@/components/ui/passwod-input'
 import { toast } from '@/components/ui/toast'
 import { FishSymbolIcon } from '@/components/fish-symbol'
-// import { PhoneInput } from "@/components/ui/phone-input";
 import { ModeToggle } from '@/components/mode-toggle'
 
 export default function SignUpPage() {
@@ -86,7 +85,7 @@ export default function SignUpPage() {
       <BackgroundLines className="z-15 flex h-full w-full flex-col items-center justify-center px-4">
         <Card className="z-10 mx-auto w-full max-w-md">
           <CardHeader className="flex w-full flex-col items-center justify-center text-center select-none">
-            <div className="motion-preset-wiggle motion-preset-bounce motion-delay-150 flex w-full items-center justify-center">
+            <div className="auth-logo-enter flex w-full items-center justify-center">
               <FishSymbolIcon />
             </div>
             <CardTitle className="text-2xl">Create New Account</CardTitle>

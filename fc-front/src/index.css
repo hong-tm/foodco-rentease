@@ -3,7 +3,6 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
-@plugin 'tailwindcss-motion';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -407,6 +406,13 @@ code {
 }
 
 @layer components {
+  .auth-logo-enter {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: auth-logo-enter 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) 150ms
+        both;
+    }
+  }
+
   .background-lines-svg {
     opacity: 1;
 
@@ -427,6 +433,23 @@ code {
       animation: background-lines-path var(--bg-line-duration, 14s) linear
         var(--bg-line-delay, 0s) infinite both;
     }
+  }
+}
+
+@keyframes auth-logo-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.92) rotate(-6deg);
+  }
+
+  60% {
+    opacity: 1;
+    transform: translateY(0) scale(1.04) rotate(4deg);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0deg);
   }
 }
 

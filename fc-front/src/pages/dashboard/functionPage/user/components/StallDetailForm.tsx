@@ -94,12 +94,18 @@ export default function StallDetailForm({
   return (
     <Card className="w-full border-none shadow-none">
       <CardHeader className="relative rounded-md">
-        <img
-          src={stall.stallImage || '/placeholder.jpg'}
-          alt={`Stall ${stall.stallNumber}`}
-          className="h-56 w-full rounded-lg object-cover"
-          loading="lazy"
-        />
+        {stall.stallImage ? (
+          <img
+            src={stall.stallImage}
+            alt={`Stall ${stall.stallNumber}`}
+            className="h-56 w-full rounded-lg object-cover"
+            loading="lazy"
+          />
+        ) : (
+          <div className="bg-muted text-muted-foreground flex h-56 w-full items-center justify-center rounded-lg text-sm">
+            No photo available
+          </div>
+        )}
         <Badge className="bg-opacity-70 absolute top-3 left-3 bg-black px-2 py-1 text-sm font-semibold text-white">
           Stall #{stall.stallNumber}
         </Badge>
