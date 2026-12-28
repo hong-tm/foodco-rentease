@@ -1,7 +1,3 @@
-// Feature journey: every password the reset and change forms accept can be typed into the sign-in form.
-// Proves reset refuses a password with no uppercase letter and change refuses one over 32 characters (no request, hash unchanged),
-// and the sign-in form sends an older password that breaks today's policy -> 200 + "session" row. Exit 0 = pass.
-// Usage: node journey-password-policy.mjs   (after `source $RUN/env`)
 import { base, journey, open, sql } from './drive.mjs'
 
 const { step, finish } = journey('password-policy')

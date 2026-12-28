@@ -3,6 +3,10 @@
 Paths are relative to `fc-back/`; run the commands from here.
 Oracle lint: `pnpm lint:oracles`. Oracle typecheck: `pnpm typecheck:oracles`.
 
+One lint rule is off on purpose: `oracle/law-block` wants the laws in a file
+comment, but the root `AGENTS.md` allows no code comments. Write the laws of
+each oracle file in this file instead. Every other oracle rule stays on.
+
 ## Password laws
 
 `tests/password.oracle.test.ts` enforces these on the form schemas in

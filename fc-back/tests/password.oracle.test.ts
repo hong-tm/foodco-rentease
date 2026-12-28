@@ -231,7 +231,9 @@ const CONFIRM = 'confirmation reports exactly a mismatch'
 const REASONS = 'each rejection names exactly the broken clauses'
 const NO_THROW = 'parsing never throws'
 
-const base = (password: string) => (): History => ({ password, confirm: null })
+const base =
+  (password: string, confirm: string | null = null) =>
+  (): History => ({ password, confirm })
 const constructed = [
   { name: 'below min', enters: ['below min'], build: base('Abcd1!x') },
   { name: 'at min', enters: ['at min'], build: base('Abcd1!xy') },
@@ -269,12 +271,12 @@ const constructed = [
   {
     name: 'confirm differs, valid',
     enters: ['confirm differs, valid'],
-    build: (): History => ({ password: 'Abcdef1!', confirm: 'Abcdef1?' }),
+    build: base('Abcdef1!', 'Abcdef1?'),
   },
   {
     name: 'confirm differs, invalid',
     enters: ['confirm differs, invalid'],
-    build: (): History => ({ password: 'abc', confirm: 'abd' }),
+    build: base('abc', 'abd'),
   },
 ]
 
