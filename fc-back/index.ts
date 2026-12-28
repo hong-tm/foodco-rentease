@@ -27,6 +27,7 @@ import {
 import env, { allowedOrigins } from './env.js'
 import { initSentry } from './instrument.js'
 import { auth, type AuthType } from './lib/auth.js'
+import { compress } from './lib/compress.js'
 import { feedbacksRoute } from './routes/feedbacksRoute.js'
 import { notificationsRoutes } from './routes/notificationsRoutes.js'
 import { paymentRoutes } from './routes/paymentRoutes.js'
@@ -38,6 +39,8 @@ const app = new Hono<AuthType>()
 if (env.NODE_ENV === 'production') {
   initSentry()
 }
+
+app.use('*', compress())
 
 app.use('*', async (c, next) => {
   const session = await auth.api.getSession({ headers: c.req.raw.headers })
@@ -189,14 +192,14 @@ export const apiRoutes = app
   .route('/payments', paymentRoutes)
 
 // Server static files
-app.use('*', serveStatic({ root: './webpage' }))
+app.use('*', serveStatic({ root: './webpage', precompressed: true }))
 
 // Missing build assets must 404, not fall back to index.html: the SPA
 // fallback answers HTML under /assets/* and an edge cache can pin
 // HTML-as-JS on a hashed chunk URL for hours (seen 2026-11-15).
 app.get('/assets/*', (c) => c.notFound())
 
-app.use('*', serveStatic({ path: './webpage/index.html' }))
+app.use('*', serveStatic({ path: './webpage/index.html', precompressed: true }))
 
 //sequalize
 const sequelize = new Sequelize({
