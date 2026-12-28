@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Suspense, lazy, useState } from 'react'
 import { useSession } from '@/api/adminApi'
 import { getUserNotificationQueryOptions } from '@/api/notificationApi'
 import {
@@ -31,7 +31,8 @@ import {
   PanelRowsSkeleton,
 } from '@/components/ui/panel'
 import { toast } from '@/components/ui/toast'
-import PaymentModal from '@/components/PaymentModal'
+
+const PaymentModal = lazy(() => import('@/components/PaymentModal'))
 
 export default function UserAppointmentTable() {
   const { data: session } = useSession()
@@ -278,17 +279,19 @@ export default function UserAppointmentTable() {
         )}
       </Panel>
 
-      {clientSecret && selectedNotification && (
-        <PaymentModal
-          isOpen={isPaymentModalOpen}
-          onClose={() => {
-            setIsPaymentModalOpen(false)
-            setClientSecret('')
-          }}
-          clientSecret={clientSecret}
-          amount={amountDue}
-          stallId={selectedNotification.stallNumber || 0}
-        />
+      {isPaymentModalOpen && clientSecret && selectedNotification && (
+        <Suspense fallback={null}>
+          <PaymentModal
+            isOpen={isPaymentModalOpen}
+            onClose={() => {
+              setIsPaymentModalOpen(false)
+              setClientSecret('')
+            }}
+            clientSecret={clientSecret}
+            amount={amountDue}
+            stallId={selectedNotification.stallNumber || 0}
+          />
+        </Suspense>
       )}
     </div>
   )

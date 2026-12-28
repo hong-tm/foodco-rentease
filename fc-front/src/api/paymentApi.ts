@@ -4,7 +4,7 @@ import type {
   PaymentIntentResponse,
   PaymentRecord,
 } from '@server/lib/sharedType'
-import { loadStripe } from '@stripe/stripe-js'
+import type { Stripe } from '@stripe/stripe-js'
 import { queryOptions } from '@tanstack/react-query'
 
 import { api } from '@/lib/api'
@@ -12,13 +12,21 @@ import { authClient } from '@/lib/auth-client'
 
 export type { PaymentRecord }
 
-// Stripe initialization
-export const stripePromise = loadStripe(
-  'pk_test_51Q0PgoRs6oUNWmV9hY185GXM1BsHqXDjJyvzQVfXtBtc5AFsIyGt4Fm5tDO27Y81CfA0WjfA2jUesfYy6rvvncyi00dzTzDXSX',
-  {
-    apiVersion: '2024-12-18.acacia',
-  },
-)
+let stripePromise: Promise<Stripe | null> | null = null
+
+export function getStripe() {
+  if (!stripePromise) {
+    stripePromise = import('@stripe/stripe-js').then(({ loadStripe }) =>
+      loadStripe(
+        'pk_test_51Q0PgoRs6oUNWmV9hY185GXM1BsHqXDjJyvzQVfXtBtc5AFsIyGt4Fm5tDO27Y81CfA0WjfA2jUesfYy6rvvncyi00dzTzDXSX',
+        {
+          apiVersion: '2024-12-18.acacia',
+        },
+      ),
+    )
+  }
+  return stripePromise
+}
 
 // API Functions
 export async function getAllPaymentRecords(): Promise<PaymentRecord[]> {

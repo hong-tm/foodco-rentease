@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { fetchUsersQueryOptions } from '@/api/adminApi'
-import { useNotificationRows } from '@/db/collections'
+import { useNotificationRows } from '@/db/notificationsCollection'
 import { useQuery } from '@tanstack/react-query'
 import { format, startOfDay } from 'date-fns'
 

@@ -1,11 +1,11 @@
 import * as React from 'react'
 import { useEffect, useState } from 'react'
 import { useSession } from '@/api/adminApi'
-import { useNotificationRows } from '@/db/collections'
+import { getAllNotificationQueryOptions } from '@/api/notificationApi'
 import { NavMain } from '@/pages/dashboard/components/nav-main'
 import { NavSecondary } from '@/pages/dashboard/components/nav-secondary'
 import { NavUser } from '@/pages/dashboard/components/nav-user'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import {
   CalendarClockIcon,
@@ -64,9 +64,10 @@ export default function UserDashboardSidebar({
 
   const navigate = useNavigate()
 
-  const { data: notifications } = useNotificationRows(
-    session?.user?.role === 'admin',
-  )
+  const { data: notifications } = useQuery({
+    ...getAllNotificationQueryOptions,
+    enabled: session?.user?.role === 'admin',
+  })
   const pendingAppointments =
     notifications?.filter((n) => n.notificationRead === null).length ?? 0
 
@@ -157,17 +158,9 @@ export default function UserDashboardSidebar({
 
   const userName = user.name || 'Unknown User'
   const userRole = user.role || 'Unknown Role'
-  const userAvatar = user.image || '/default-avatar.png'
+  const userAvatar = user.image || undefined
   const userEmail = user.email || 'No Email'
   const userImpernate = userSession.impersonatedBy || false
-
-  // Preload user avatar image
-  preloadImage(userAvatar)
-
-  function preloadImage(url: string) {
-    const img = new Image()
-    img.src = url
-  }
 
   const impersonateButton = userImpernate ? (
     <Button

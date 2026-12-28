@@ -1,4 +1,7 @@
-import { decideAppointment, type AppointmentDecision } from '@/db/actions'
+import {
+  decideAppointment,
+  type AppointmentDecision,
+} from '@/db/notificationsCollection'
 import {
   CircleCheckBigIcon,
   CircleOffIcon,

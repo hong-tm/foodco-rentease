@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Suspense, lazy, useState } from 'react'
 import { useSession } from '@/api/adminApi'
 import {
   createPaymentIntent,
@@ -22,9 +22,10 @@ import {
   PanelRowsSkeleton,
 } from '@/components/ui/panel'
 import { toast } from '@/components/ui/toast'
-import PaymentModal from '@/components/PaymentModal'
 
 import { billsDue, stallBills, type Bill } from '../bills'
+
+const PaymentModal = lazy(() => import('@/components/PaymentModal'))
 
 function BillCell({
   bill,
@@ -225,14 +226,16 @@ export default function StallUtilitiesDetails() {
         )}
       </Panel>
 
-      {selectedPayment && clientSecret && (
-        <PaymentModal
-          isOpen={isPaymentModalOpen}
-          onClose={() => setIsPaymentModalOpen(false)}
-          clientSecret={clientSecret}
-          amount={selectedPayment.amount}
-          stallId={selectedPayment.stallId}
-        />
+      {isPaymentModalOpen && selectedPayment && clientSecret && (
+        <Suspense fallback={null}>
+          <PaymentModal
+            isOpen={isPaymentModalOpen}
+            onClose={() => setIsPaymentModalOpen(false)}
+            clientSecret={clientSecret}
+            amount={selectedPayment.amount}
+            stallId={selectedPayment.stallId}
+          />
+        </Suspense>
       )}
     </div>
   )
