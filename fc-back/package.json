@@ -13,7 +13,11 @@
     "pm2start": "pm2 start dist/index.js --name foodco.nullsoul.com",
     "clean-install": "pnpm install --prod",
     "preview": "vite preview",
-    "check": "prettier --write ."
+    "check": "prettier --write .",
+    "lint:oracles": "eslint .",
+    "typecheck:oracles": "tsc -p tsconfig.oracles.json",
+    "test:oracles": "vitest run",
+    "oracles:gaps": "oracle-gaps --package . --source lib/sharedType.ts --seed 20261211"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",
@@ -42,13 +46,17 @@
   },
   "devDependencies": {
     "@ianvs/prettier-plugin-sort-imports": "^4.7.1",
-    "@tanstack/oracles": "^0.0.1",
+    "@tanstack/eslint-plugin-oracles": "^0.0.2",
+    "@tanstack/oracles": "^0.0.11",
     "@types/node": "^20.19.43",
     "@types/pg": "^8.23.1",
+    "@typescript-eslint/parser": "^8.77.0",
+    "eslint": "^9.39.5",
     "fast-check": "^4.11.1",
     "prettier": "^3.10.2",
     "ts-node": "^10.9.2",
     "tsx": "^4.23.15",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
   }
 }

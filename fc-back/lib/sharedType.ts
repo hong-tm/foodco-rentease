@@ -13,44 +13,36 @@ const nameField = z
     },
   })
 
-function passwordField({
-  max = true,
-  upper = true,
-}: { max?: boolean; upper?: boolean } = {}) {
-  let field = z.string().min(8, {
+const newPasswordSchema = z
+  .string()
+  .min(8, {
     error: (iss) => {
       return `Password must have ${iss.minimum} characters or more`
     },
   })
-  if (max) {
-    field = field.max(32, {
-      error: (iss) => {
-        return `Password must have ${iss.maximum} characters or less`
-      },
-    })
-  }
-  if (upper) {
-    field = field.regex(/(?=.*[A-Z])/, {
-      error: 'At least one uppercase character',
-    })
-  }
-  return field
-    .regex(/(?=.*[a-z])/, {
-      error: 'At least one lowercase character',
-    })
-    .regex(/(?=.*\d)/, {
-      error: 'At least one digit',
-    })
-    .regex(/[$&+,:;=?@#|'<>.^*()%!-]/, {
-      error: 'At least one special character',
-    })
-}
+  .max(32, {
+    error: (iss) => {
+      return `Password must have ${iss.maximum} characters or less`
+    },
+  })
+  .regex(/(?=.*[A-Z])/, {
+    error: 'At least one uppercase character',
+  })
+  .regex(/(?=.*[a-z])/, {
+    error: 'At least one lowercase character',
+  })
+  .regex(/(?=.*\d)/, {
+    error: 'At least one digit',
+  })
+  .regex(/[$&+,:;=?@#|'<>.^*()%!-]/, {
+    error: 'At least one special character',
+  })
 
 export const signupformSchema = z
   .object({
     name: nameField,
     email: z.email({ error: 'Invalid email address' }),
-    password: passwordField(),
+    password: newPasswordSchema,
     confirmPassword: z.string(),
     token: z.string(),
   })
@@ -61,7 +53,7 @@ export const signupformSchema = z
 
 export const signinFormSchema = z.object({
   email: z.string().email({ error: 'Invalid email address' }),
-  password: passwordField(),
+  password: z.string().min(1, { error: 'Password is required' }),
   rememberMe: z.boolean(),
   token: z.string(),
 })
@@ -72,7 +64,7 @@ export const forgotPasswordFormSchema = z.object({
 
 export const resetPasswordFormSchema = z
   .object({
-    password: passwordField({ upper: false }),
+    password: newPasswordSchema,
     confirmPassword: z.string(),
   })
   .refine((data) => data.password === data.confirmPassword, {
@@ -90,7 +82,7 @@ export const changePasswordFormSchema = z
         },
       })
       .regex(/[a-zA-Z0-9]/, { error: 'Password must be alphanumeric' }),
-    password: passwordField({ max: false }),
+    password: newPasswordSchema,
     confirmPassword: z.string(),
   })
   .refine((data) => data.password === data.confirmPassword, {
