@@ -24,4 +24,5 @@ Maintained recipes for the user-facing features. Read this index, then the featu
 | admin-overview | [admin-overview.md](admin-overview.md) | admin | `drive.mjs` snapshot |
 | lease-stall | [lease-stall.md](lease-stall.md) | admin | `journey-lease-stall.mjs` |
 | utility-bill | [utility-bill.md](utility-bill.md) | admin | `journey-utility-bill.mjs` |
+| payment-settlement | [payment-settlement.md](payment-settlement.md) | rental, user | `journey-payment-settlement.mjs` |
 | appointments-feedback | [appointments-feedback.md](appointments-feedback.md) | user, admin | `journey-appointment.mjs`, `journey-send-feedback.mjs`, `journey-feedback-delete.mjs` |
