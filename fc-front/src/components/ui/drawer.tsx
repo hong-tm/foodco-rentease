@@ -140,7 +140,7 @@ function DrawerContent({
         )}
         <div
           data-slot="drawer-content"
-          className="flex min-h-0 flex-1 flex-col overflow-hidden overscroll-contain rounded-[inherit] transition-opacity duration-300 ease-[cubic-bezier(0.45,1.005,0,1.005)] select-text group-data-dragging/drawer-popup:select-none group-data-nested-open/drawer-popup:opacity-0"
+          className="flex min-h-0 flex-1 flex-col overflow-hidden overscroll-contain rounded-[inherit] select-text group-data-dragging/drawer-popup:select-none"
         >
           {children}
         </div>

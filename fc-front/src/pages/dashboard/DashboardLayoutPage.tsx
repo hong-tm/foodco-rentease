@@ -59,7 +59,9 @@ export function DashboardLayoutPage() {
 
   // Handle error or no session
   if (error || !session) {
-    toast.error('You are not logged in, please login to continue')
+    toast.error('You are not logged in, please login to continue', {
+      id: 'login-required',
+    })
     return <Navigate to="/" replace />
   }
 

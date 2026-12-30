@@ -82,11 +82,11 @@ export default function SignUpPage() {
   }
 
   return (
-    <div className="flex h-screen w-full items-center justify-center px-4">
-      <BackgroundLines className="z-15 flex h-full w-full flex-col items-center justify-center px-4">
+    <div className="flex min-h-svh w-full justify-center px-4">
+      <BackgroundLines className="z-15 flex w-full flex-col items-center justify-center px-4">
         <Card className="z-10 mx-auto w-full max-w-md">
           <CardHeader className="flex w-full flex-col items-center justify-center text-center select-none">
-            <div className="motion-preset-wiggle motion-preset-bounce motion-delay-150 flex w-full items-center justify-center">
+            <div className="flex w-full items-center justify-center">
               <FishSymbolIcon />
             </div>
             <CardTitle className="text-2xl">Create New Account</CardTitle>
@@ -211,7 +211,7 @@ export default function SignUpPage() {
 
                   {/* Turnstile */}
                   <Turnstile
-                    className="cf-turnstile"
+                    className="cf-turnstile min-h-18"
                     siteKey="0x4AAAAAAA17oVW-tvHSVIXI"
                     options={{
                       theme: 'auto',

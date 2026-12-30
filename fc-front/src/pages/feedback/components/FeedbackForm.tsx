@@ -106,23 +106,23 @@ export const FeedbackForm = ({
                             className={cn(
                               happiness === e.happiness
                                 ? e.happiness === 4
-                                  ? 'bg-positive-soft stroke-positive-ink hover:scale-125'
+                                  ? 'bg-positive-soft stroke-positive-ink'
                                   : e.happiness === 3
-                                    ? 'bg-muted stroke-foreground hover:scale-125'
+                                    ? 'bg-muted stroke-foreground'
                                     : e.happiness === 2
-                                      ? 'bg-warning-soft stroke-warning-ink hover:scale-125'
-                                      : 'bg-negative-soft stroke-negative-ink hover:scale-125'
+                                      ? 'bg-warning-soft stroke-warning-ink'
+                                      : 'bg-negative-soft stroke-negative-ink'
                                 : 'stroke-muted-foreground',
-                              'flex h-8 w-8 items-center justify-center rounded-full transition-all',
+                              'flex h-8 w-8 items-center justify-center rounded-full',
                               happiness === e.happiness
                                 ? ''
                                 : e.happiness === 4
-                                  ? 'hover:bg-positive-soft hover:stroke-positive-ink hover:scale-125'
+                                  ? 'hover:bg-positive-soft hover:stroke-positive-ink'
                                   : e.happiness === 3
-                                    ? 'hover:bg-muted hover:stroke-foreground hover:scale-125'
+                                    ? 'hover:bg-muted hover:stroke-foreground'
                                     : e.happiness === 2
-                                      ? 'hover:bg-warning-soft hover:stroke-warning-ink hover:scale-125'
-                                      : 'hover:bg-negative-soft hover:stroke-negative-ink hover:scale-125',
+                                      ? 'hover:bg-warning-soft hover:stroke-warning-ink'
+                                      : 'hover:bg-negative-soft hover:stroke-negative-ink',
                             )}
                             key={e.happiness}
                           >

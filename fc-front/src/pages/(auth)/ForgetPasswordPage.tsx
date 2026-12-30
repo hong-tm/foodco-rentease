@@ -73,8 +73,8 @@ export default function ForgetPasswordPage() {
   }
 
   return (
-    <div className="flex h-screen w-full items-center justify-center px-4">
-      <BackgroundLines className="z-15 flex h-full w-full flex-col items-center justify-center px-4">
+    <div className="flex min-h-svh w-full justify-center px-4">
+      <BackgroundLines className="z-15 flex w-full flex-col items-center justify-center px-4">
         <Card className="z-10 mx-auto max-w-sm">
           <CardHeader>
             <CardTitle className="text-2xl">Forgot Password</CardTitle>
@@ -111,7 +111,7 @@ export default function ForgetPasswordPage() {
                   />
                   <Turnstile
                     ref={turnstile}
-                    className="cf-turnstile"
+                    className="cf-turnstile min-h-18"
                     siteKey="0x4AAAAAAA17oVW-tvHSVIXI"
                     options={{
                       theme: 'auto',
