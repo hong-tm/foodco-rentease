@@ -6,16 +6,9 @@ import viteReact from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import type { PluginOption } from 'vite'
 
-// import oxlintPlugin from 'vite-plugin-oxlint'
-
-// import { visualizer } from "rollup-plugin-visualizer";
-
-// https://vitejs.dev/config/
 export default defineConfig(({ command }) => {
   const baseConfig = {
     plugins: [
-      // Must run before the React plugin: it generates src/routeTree.gen.ts
-      // and splits each route component into its own chunk.
       tanstackRouter({ target: 'react', autoCodeSplitting: true }),
       viteReact({
         babel: {
@@ -27,21 +20,57 @@ export default defineConfig(({ command }) => {
       }),
       redact(),
       tailwindcss(),
-      // oxlintPlugin({
-      //   params: '--deny-warnings --quiet',
-      // }),
-      // visualizer({
-      // 	open: true,
-      // 	gzipSize: true,
-      // 	filename: "stats.html",
-      // }) as PluginOption,
     ] as PluginOption[],
     build: {
-      minify: true, // 禁用压缩，减少内存使用
+      minify: true,
+      manifest: true,
       target: 'esnext',
-      chunkSizeWarningLimit: 1000, // 增加警告的 chunk 大小限制
+      chunkSizeWarningLimit: 1000,
       outDir: '../fc-back/webpage',
       emptyOutDir: true,
+      rolldownOptions: {
+        output: {
+          advancedChunks: {
+            groups: [
+              {
+                name: 'vendor-core',
+                test: /[\\/]node_modules[\\/](?:react|react-dom|scheduler|@tanstack[\\/]react-router|@tanstack[\\/]router-core|@tanstack[\\/]react-query|@tanstack[\\/]query-core|@tanstack[\\/]redact|better-auth|@better-fetch|hono)[\\/]/,
+                priority: 30,
+              },
+              {
+                name: 'app-api',
+                test: /[\\/]src[\\/](?:api|lib)[\\/]/,
+                minShareCount: 2,
+                priority: 22,
+              },
+              {
+                name: 'date-utils',
+                test: /[\\/]node_modules[\\/]date-fns[\\/]/,
+                minShareCount: 2,
+                priority: 20,
+              },
+              {
+                name: 'icons-common',
+                test: /[\\/]node_modules[\\/]lucide-react[\\/]/,
+                minShareCount: 2,
+                priority: 18,
+              },
+              {
+                name: 'ui-core',
+                test: /[\\/]src[\\/]components[\\/](?:ui[\\/](?:button|badge|card|input|label|separator|skeleton|panel|panel-parts|avatar|sidebar|tooltip|tabs|toast|table|item|spinner|dropdown-menu)\.tsx|theme-provider\.tsx|mode-toggle\.tsx|rentease-mark\.tsx|route-error\.tsx)/,
+                minShareCount: 2,
+                priority: 15,
+              },
+              {
+                name: 'dashboard-shared',
+                test: /[\\/]src[\\/](?:hooks[\\/]use-mobile\.ts|pages[\\/]dashboard[\\/](?:components[\\/](?:PageHeader|StallFloorPlan|StallDialog|nav-data|nav-main|nav-secondary|nav-user|breadcrumbs|UserDashboardSidebar|DashboardSkeleton|command-menu)\.tsx|functionPage[\\/]admin[\\/]components[\\/](?:ColumnChart|TenantActionButton)\.tsx))$/,
+                minShareCount: 2,
+                priority: 12,
+              },
+            ],
+          },
+        },
+      },
     },
     resolve: {
       alias: {
@@ -61,7 +90,6 @@ export default defineConfig(({ command }) => {
   }
 
   if (command === 'serve') {
-    // Development config - no native plugin
     return {
       ...baseConfig,
       experimental: {
@@ -69,7 +97,6 @@ export default defineConfig(({ command }) => {
       },
     }
   } else {
-    // Build config - enable native plugin
     return {
       ...baseConfig,
       experimental: {

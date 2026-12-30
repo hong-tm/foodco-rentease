@@ -1,9 +1,12 @@
 import { Hono } from 'hono'
 import { zValidator } from '@hono/zod-validator'
-import { literal, type Order } from '@sequelize/core'
 
 import { Notification as NotificationTable } from '../db/userModel.js'
 import type { AuthType } from '../lib/auth.js'
+import {
+  queryNotificationsAdmin,
+  queryNotificationsByUser,
+} from '../lib/queries.js'
 import {
   createAppointmentSchema,
   updateAppointmentStatusSchema,
@@ -11,33 +14,12 @@ import {
 import { tryCatch } from '../lib/try-catch.js'
 import { adminVerify, requireSession } from '../lib/verifyuser.js'
 
-type ReadRank = { unread: number; read: number; rejected: number }
-
-// notificationRead: null = unread, true = read, false = rejected
-const orderByRead = (rank: ReadRank): Order => [
-  [
-    literal(`
-      CASE
-        WHEN "notificationRead" IS NULL THEN ${rank.unread}
-        WHEN "notificationRead" = true THEN ${rank.read}
-        ELSE ${rank.rejected}
-      END
-    `),
-    'ASC',
-  ],
-  ['appointmentDate', 'ASC'],
-]
-
 export const notificationsRoutes = new Hono<AuthType>()
   .get('/', adminVerify(), async (c) => {
-    const notifications = await NotificationTable.findAll({
-      order: orderByRead({ unread: 1, read: 2, rejected: 3 }),
-    })
-
+    const notifications = await queryNotificationsAdmin()
     if (!notifications) {
       return c.json({ message: 'Notifications not found!' }, 404)
     }
-
     return c.json({ notification: notifications }, 200)
   })
   .get('/:userId', async (c) => {
@@ -52,15 +34,10 @@ export const notificationsRoutes = new Hono<AuthType>()
       return c.json({ message: 'Forbidden' }, 403)
     }
 
-    const notifications = await NotificationTable.findAll({
-      where: { userId },
-      order: orderByRead({ read: 1, unread: 2, rejected: 3 }),
-    })
-
+    const notifications = await queryNotificationsByUser(userId)
     if (!notifications) {
       return c.json({ message: 'Notifications not found!' }, 404)
     }
-
     return c.json({ notification: notifications }, 200)
   })
   .post(

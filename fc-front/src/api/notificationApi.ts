@@ -2,12 +2,12 @@ import type {
   NotificationAttributes,
   UserAttributes,
 } from '@server/db/userModel'
-import {
+import type {
   createAppointmentSchema,
   updateAppointmentStatusSchema,
 } from '@server/lib/sharedType'
 import { queryOptions } from '@tanstack/react-query'
-import { z } from 'zod/v4'
+import type { z } from 'zod/v4'
 
 import { api } from '@/lib/api'
 
