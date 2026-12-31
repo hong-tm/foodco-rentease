@@ -15,6 +15,7 @@
     "@better-fetch/fetch",
     "@tabler/icons-react",
     "blurhash",
+    "framer-motion",
     "icons-react",
     "lodash",
     "mariadb",
