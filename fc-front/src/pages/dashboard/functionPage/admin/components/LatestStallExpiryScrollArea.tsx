@@ -61,7 +61,9 @@ export default function LatestStallExpiryScrollArea({
           </Button>
         }
       />
-      {isLoading ? <PanelRowsSkeleton rows={5} /> : null}
+      {isLoading ? (
+        <PanelRowsSkeleton rows={5} rowClassName="h-18 md:h-16" />
+      ) : null}
       {error ? <PanelError what="leases" onRetry={() => refetch()} /> : null}
       {data && rows.length === 0 ? (
         <PanelEmpty>No lease has an end date yet.</PanelEmpty>

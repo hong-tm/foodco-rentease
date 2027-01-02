@@ -1,17 +1,13 @@
-import {
-  SidebarMenu,
-  SidebarMenuItem,
-  SidebarMenuSkeleton,
-} from '@/components/ui/sidebar'
+import { Skeleton } from '@/components/ui/skeleton'
 
 export function DashboardSkeleton() {
   return (
-    <SidebarMenu>
-      {Array.from({ length: 8 }).map((_, index) => (
-        <SidebarMenuItem key={index}>
-          <SidebarMenuSkeleton />
-        </SidebarMenuItem>
-      ))}
-    </SidebarMenu>
+    <div className="flex flex-col gap-4 md:gap-5">
+      <div className="flex flex-col gap-1">
+        <Skeleton className="h-8 w-40" />
+        <Skeleton className="h-5 w-72 max-w-full" />
+      </div>
+      <Skeleton className="h-96 rounded-xl" />
+    </div>
   )
 }

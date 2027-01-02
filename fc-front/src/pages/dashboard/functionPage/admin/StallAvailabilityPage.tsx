@@ -26,6 +26,7 @@ import {
   PanelEmpty,
   PanelError,
   PanelHeader,
+  PanelRowsSkeleton,
 } from '@/components/ui/panel'
 import { CountTabs } from '@/components/ui/panel-parts'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -254,7 +255,9 @@ export function StallAvailabilityPage() {
                 title={filterLabels.find((f) => f.value === filter)?.label}
                 meta={`${listed.length} stall${listed.length === 1 ? '' : 's'}`}
               />
-              {isLoading ? <Skeleton className="h-48" /> : null}
+              {isLoading ? (
+                <PanelRowsSkeleton rows={6} rowClassName="h-14" />
+              ) : null}
               {data && listed.length === 0 ? (
                 <PanelEmpty>No stalls in this state.</PanelEmpty>
               ) : null}
@@ -341,6 +344,9 @@ export function StallAvailabilityPage() {
                     ))}
                 </TableBody>
               </Table>
+              {isLoading ? (
+                <PanelRowsSkeleton rows={3} rowClassName="h-9" />
+              ) : null}
             </Panel>
           </div>
         </div>

@@ -54,7 +54,7 @@ export default function FeedbackHapinessLineChart({
           lowCount ? <Badge variant="negative">{lowCount} low</Badge> : null
         }
       />
-      {isLoading ? <PanelRowsSkeleton rows={5} /> : null}
+      {isLoading ? <PanelRowsSkeleton rows={6} rowClassName="h-7" /> : null}
       {error ? (
         <PanelError what="stall happiness" onRetry={() => refetch()} />
       ) : null}

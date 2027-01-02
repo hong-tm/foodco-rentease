@@ -162,7 +162,7 @@ export default function UserAppointmentTable() {
         />
         {isLoading ? (
           <div className="pb-4 md:pb-5">
-            <PanelRowsSkeleton rows={3} />
+            <PanelRowsSkeleton rows={3} rowClassName="h-26 md:h-18" />
           </div>
         ) : error ? (
           <div className="pb-4 md:pb-5">

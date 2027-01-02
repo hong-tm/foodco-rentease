@@ -166,7 +166,7 @@ export default function StallUtilitiesDetails() {
         />
         {isLoading ? (
           <div className="pb-4 md:pb-5">
-            <PanelRowsSkeleton rows={3} />
+            <PanelRowsSkeleton rows={2} rowClassName="h-40 md:h-29 xl:h-26" />
           </div>
         ) : error ? (
           <div className="pb-4 md:pb-5">

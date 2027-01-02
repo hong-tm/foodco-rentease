@@ -127,7 +127,7 @@ export default function IncomePanel({ className }: { className?: string }) {
   if (isLoading) {
     return (
       <Panel className={className}>
-        <Skeleton className="h-80" />
+        <Skeleton className="h-89 md:h-84" />
       </Panel>
     )
   }

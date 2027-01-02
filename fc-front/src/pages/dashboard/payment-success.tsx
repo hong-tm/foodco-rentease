@@ -8,7 +8,8 @@ import { authClient } from '@/lib/auth-client'
 import { formatRM } from '@/lib/format'
 
 import { Button } from '@/components/ui/button'
-import { Panel, PanelHeader, PanelRowsSkeleton } from '@/components/ui/panel'
+import { Panel, PanelHeader } from '@/components/ui/panel'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
 
 export function PaymentSuccessPage() {
@@ -48,7 +49,7 @@ export function PaymentSuccessPage() {
         title="Checking your payment"
         body="Asking Stripe for the result."
       >
-        <PanelRowsSkeleton rows={2} />
+        <Skeleton className="h-9 w-40" />
       </PaymentPanel>
     )
   }

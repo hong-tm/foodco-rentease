@@ -80,12 +80,39 @@ export function PanelEmpty({ children }: { children: React.ReactNode }) {
   )
 }
 
-export function PanelRowsSkeleton({ rows = 4 }: { rows?: number }) {
+export function PanelRowsSkeleton({
+  rows,
+  rowClassName,
+}: {
+  rows: number
+  rowClassName: string
+}) {
   return (
-    <div className="flex flex-col gap-2">
+    <div>
       {Array.from({ length: rows }).map((_, index) => (
-        <Skeleton key={index} className="h-10 w-full" />
+        <div key={index} className={cn('py-1', rowClassName)}>
+          <Skeleton className="h-full" />
+        </div>
       ))}
+    </div>
+  )
+}
+
+export function TableRowsSkeleton({
+  headClassName,
+  ...props
+}: React.ComponentProps<typeof PanelRowsSkeleton> & {
+  headClassName?: string
+}) {
+  return (
+    <div className="px-4 md:px-5">
+      <div className={cn('flex h-10 items-center', headClassName)}>
+        <Skeleton className="h-4 w-24" />
+      </div>
+      <PanelRowsSkeleton {...props} />
+      <div className="flex h-10 items-center">
+        <Skeleton className="h-4 w-20" />
+      </div>
     </div>
   )
 }

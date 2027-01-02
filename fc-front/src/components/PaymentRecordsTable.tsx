@@ -23,7 +23,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@/components/ui/empty'
-import { Panel, PanelHeader, PanelRowsSkeleton } from '@/components/ui/panel'
+import { Panel, PanelHeader, TableRowsSkeleton } from '@/components/ui/panel'
 import {
   CountTabs,
   PanelToolbar,
@@ -40,6 +40,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
 import {
   Table,
@@ -230,10 +231,26 @@ export function PaymentRecordsTable({
         {description}
       </PageHeader>
 
-      {isLoading ? (
+      {isLoading && session?.user?.role === 'user' ? (
         <Panel>
-          <PanelRowsSkeleton rows={6} />
+          <Skeleton className="h-70" />
         </Panel>
+      ) : null}
+
+      {isLoading && session?.user?.role !== 'user' ? (
+        <>
+          <Skeleton className="h-57 rounded-xl md:h-31 xl:h-27" />
+          <Panel>
+            <PanelHeader title="Collected by month" meta="Paid records" />
+            <Skeleton className="h-44" />
+          </Panel>
+          <TablePanel>
+            <div className="border-b px-4 py-3 md:px-5">
+              <Skeleton className="h-62 md:h-20 xl:h-9" />
+            </div>
+            <TableRowsSkeleton rows={8} rowClassName="h-17 md:h-11" />
+          </TablePanel>
+        </>
       ) : null}
 
       {!isLoading && records.length === 0 ? (

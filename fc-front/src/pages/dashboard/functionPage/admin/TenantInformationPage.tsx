@@ -16,7 +16,7 @@ import {
   Panel,
   PanelEmpty,
   PanelError,
-  PanelRowsSkeleton,
+  TableRowsSkeleton,
 } from '@/components/ui/panel'
 import {
   CountTabs,
@@ -33,6 +33,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Skeleton } from '@/components/ui/skeleton'
 import { PersonAvatar } from '@/components/person-avatar'
 
 import RentalsTable, { type RentalRow } from './components/RentalsTable'
@@ -125,6 +126,13 @@ export function TenantInformationPage() {
         <Panel>
           <PanelError what="tenants" onRetry={() => refetch()} />
         </Panel>
+      ) : null}
+
+      {isLoading ? (
+        <div className="grid grid-cols-1 gap-3 xl:grid-cols-[260px_minmax(0,1fr)]">
+          <Skeleton className="h-28 rounded-xl" />
+          <Skeleton className="h-16 rounded-xl md:h-32" />
+        </div>
       ) : null}
 
       {tenants.length > 0 ? (
@@ -254,9 +262,11 @@ export function TenantInformationPage() {
           </div>
         </PanelToolbar>
         {isLoading ? (
-          <div className="p-4 md:p-5">
-            <PanelRowsSkeleton rows={8} />
-          </div>
+          <TableRowsSkeleton
+            rows={8}
+            rowClassName="h-36 xl:h-15"
+            headClassName="max-xl:hidden"
+          />
         ) : null}
         {data && rows.length === 0 ? (
           <div className="p-4 md:p-5">

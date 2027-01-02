@@ -27,6 +27,7 @@ import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
+  SidebarGroup,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -130,19 +131,27 @@ export default function UserDashboardSidebar({
         <SidebarHeader>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuSkeleton showIcon />
+              <SidebarMenuSkeleton showIcon className="h-12" />
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarHeader>
-        <SidebarContent>
-          <SidebarMenu>
-            {Array.from({ length: 5 }).map((_, index) => (
-              <SidebarMenuItem key={index}>
-                <SidebarMenuSkeleton showIcon />
-              </SidebarMenuItem>
-            ))}
-          </SidebarMenu>
+        <SidebarContent className="gap-0">
+          {[1, 2, 2].map((items, group) => (
+            <SidebarGroup key={group} className="py-1.5">
+              <SidebarMenuSkeleton className="group-data-[collapsible=icon]:hidden" />
+              <SidebarMenu>
+                {Array.from({ length: items }).map((_, index) => (
+                  <SidebarMenuItem key={index}>
+                    <SidebarMenuSkeleton showIcon />
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroup>
+          ))}
         </SidebarContent>
+        <SidebarFooter>
+          <SidebarMenuSkeleton showIcon className="h-12" />
+        </SidebarFooter>
       </Sidebar>
     )
   if (error) return (toast.error('An error occurred: ' + error), null)
