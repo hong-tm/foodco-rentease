@@ -102,7 +102,10 @@ export default function GrowthPanel({ className }: { className?: string }) {
   if (stalls.isLoading || users.isLoading) {
     return (
       <Panel className={className}>
-        <Skeleton className="h-48" />
+        <div className="grid gap-4 md:grid-cols-2">
+          <Skeleton className="h-46 md:h-50" />
+          <Skeleton className="h-46 md:h-50" />
+        </div>
       </Panel>
     )
   }

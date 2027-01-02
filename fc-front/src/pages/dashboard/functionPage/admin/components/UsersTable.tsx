@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query'
 import { formatDate } from '@/lib/format'
 
 import { Badge } from '@/components/ui/badge'
-import { PanelError, PanelRowsSkeleton } from '@/components/ui/panel'
+import { PanelError, TableRowsSkeleton } from '@/components/ui/panel'
 import {
   CountTabs,
   PanelToolbar,
@@ -85,9 +85,7 @@ export default function UsersTable() {
         />
       </PanelToolbar>
       {isLoading ? (
-        <div className="p-4 md:p-5">
-          <PanelRowsSkeleton rows={6} />
-        </div>
+        <TableRowsSkeleton rows={8} rowClassName="h-19 md:h-14" />
       ) : null}
       {error ? (
         <div className="p-4 md:p-5">

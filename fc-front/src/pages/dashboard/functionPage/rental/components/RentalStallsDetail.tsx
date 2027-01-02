@@ -112,12 +112,14 @@ export default function RentalStallsDetail({
         meta={
           stalls.length > 0
             ? `${stalls.length} stall${stalls.length === 1 ? '' : 's'} · ${formatRM(total)} in rental fees · ends soonest first`
-            : undefined
+            : isLoading
+              ? 'Ends soonest first'
+              : undefined
         }
       />
       {isLoading ? (
         <div className="pb-4 md:pb-5">
-          <PanelRowsSkeleton rows={3} />
+          <PanelRowsSkeleton rows={2} rowClassName="h-29 md:h-19" />
         </div>
       ) : error ? (
         <div className="pb-4 md:pb-5">

@@ -125,7 +125,7 @@ export default function RentalPaymentDetail({
         meta={`Paid each month, ${format(months[0], 'MMM')} to ${format(now, 'MMM yyyy')}`}
       />
       {isLoading ? (
-        <Skeleton className="h-72" />
+        <Skeleton className="h-130 md:h-101 xl:h-96" />
       ) : error ? (
         <PanelError what="your payments" onRetry={onRetry} />
       ) : (

@@ -68,7 +68,7 @@ export default function LatestAppointmentScrollArea({
           </Button>
         }
       />
-      {isLoading ? <PanelRowsSkeleton rows={4} /> : null}
+      {isLoading ? <PanelRowsSkeleton rows={5} rowClassName="h-14" /> : null}
       {error ? (
         <PanelError what="appointments" onRetry={() => refetch()} />
       ) : null}

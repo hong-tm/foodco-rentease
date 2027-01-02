@@ -31,6 +31,7 @@ import {
   PanelError,
   PanelHeader,
   PanelRowsSkeleton,
+  TableRowsSkeleton,
 } from '@/components/ui/panel'
 import {
   PanelToolbar,
@@ -46,6 +47,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Skeleton } from '@/components/ui/skeleton'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { offerUndo } from '@/components/undo-action'
 
@@ -139,7 +141,7 @@ export function FeedbackDisplayPage() {
   return (
     <div className="flex flex-col gap-4 md:gap-5">
       <PageHeader title="Feedback">
-        {data
+        {live.status === 'ready'
           ? `${countLabel(all.length, 'response')} across ${countLabel(stalls.length, 'stall')}. Average rating ${average.toFixed(1)} of 4, with ${unhappy} unhappy or angry.`
           : 'What customers say about each stall.'}
       </PageHeader>
@@ -173,14 +175,18 @@ export function FeedbackDisplayPage() {
                     <ToggleGroupItem
                       key={value}
                       value={String(value)}
-                      aria-label={`${mood[value].label}, ${countOf(value)}`}
+                      aria-label={
+                        isPending
+                          ? mood[value].label
+                          : `${mood[value].label}, ${countOf(value)}`
+                      }
                       title={mood[value].label}
                       className="gap-1.5 px-2.5 max-lg:h-11 max-lg:justify-start max-lg:gap-1 max-lg:rounded-md max-lg:px-2 max-lg:shadow-xs max-lg:data-[variant=outline]:border-l lg:flex-none lg:pr-3"
                     >
                       <Icon />
                       <span>{mood[value].label}</span>
-                      <span className="text-muted-foreground tabular-nums">
-                        {countOf(value)}
+                      <span className="text-muted-foreground min-w-[2ch] tabular-nums">
+                        {isPending ? null : countOf(value)}
                       </span>
                     </ToggleGroupItem>
                   )
@@ -232,11 +238,13 @@ export function FeedbackDisplayPage() {
               </div>
             </PanelToolbar>
             {isPending ? (
-              <div className="p-4 md:p-5">
-                <PanelRowsSkeleton rows={6} />
-              </div>
+              <TableRowsSkeleton
+                rows={8}
+                rowClassName="h-18"
+                headClassName="hidden"
+              />
             ) : null}
-            {data && pager.total === 0 ? (
+            {!isPending && pager.total === 0 ? (
               <p className="type-body text-muted-foreground px-4 py-8 text-center">
                 No feedback matches these filters.
               </p>
@@ -250,13 +258,13 @@ export function FeedbackDisplayPage() {
                 ))}
               </ul>
             ) : null}
-            {data ? <TablePager pager={pager} noun="response" /> : null}
+            {!isPending ? <TablePager pager={pager} noun="response" /> : null}
           </TablePanel>
 
           <div className="flex flex-col gap-4 xl:sticky xl:top-16 xl:max-h-[calc(100svh-5rem)] xl:[scrollbar-width:thin] xl:overflow-y-auto xl:overscroll-contain">
             <Panel>
               <PanelHeader title="Ratings" meta="Share of all responses" />
-              {all.length === 0 && data ? (
+              {all.length === 0 && !isPending ? (
                 <PanelEmpty>No feedback yet.</PanelEmpty>
               ) : null}
               <div
@@ -286,20 +294,29 @@ export function FeedbackDisplayPage() {
                     <span className="text-muted-foreground flex-1">
                       {mood[value].label}
                     </span>
-                    <span className="font-medium tabular-nums">
-                      {countOf(value)}
-                    </span>
-                    <span className="text-muted-foreground w-10 text-right tabular-nums">
-                      {all.length
-                        ? `${Math.round((countOf(value) / all.length) * 100)}%`
-                        : '—'}
-                    </span>
+                    {isPending ? (
+                      <Skeleton className="h-3 w-14" />
+                    ) : (
+                      <>
+                        <span className="font-medium tabular-nums">
+                          {countOf(value)}
+                        </span>
+                        <span className="text-muted-foreground w-10 text-right tabular-nums">
+                          {all.length
+                            ? `${Math.round((countOf(value) / all.length) * 100)}%`
+                            : '—'}
+                        </span>
+                      </>
+                    )}
                   </li>
                 ))}
               </ul>
             </Panel>
             <Panel>
               <PanelHeader title="By stall" meta="Lowest average first" />
+              {isPending ? (
+                <PanelRowsSkeleton rows={8} rowClassName="h-11 md:h-8" />
+              ) : null}
               <ul className="-mx-2 flex flex-col">
                 {ranking.map((row) => {
                   const selected = stall === String(row.number)

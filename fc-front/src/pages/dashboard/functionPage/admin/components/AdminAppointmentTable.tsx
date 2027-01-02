@@ -8,7 +8,7 @@ import { formatDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 import { Badge } from '@/components/ui/badge'
-import { PanelError, PanelRowsSkeleton } from '@/components/ui/panel'
+import { PanelError, TableRowsSkeleton } from '@/components/ui/panel'
 import {
   CountTabs,
   PanelToolbar,
@@ -115,9 +115,7 @@ export default function AdminAppointmentTable() {
         </Select>
       </PanelToolbar>
       {isLoading ? (
-        <div className="p-4 md:p-5">
-          <PanelRowsSkeleton rows={4} />
-        </div>
+        <TableRowsSkeleton rows={8} rowClassName="h-33 md:h-14 xl:h-12" />
       ) : null}
       {error ? (
         <div className="p-4 md:p-5">

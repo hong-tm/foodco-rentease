@@ -32,7 +32,9 @@ export default function UserProfilePage() {
       </PageHeader>
 
       <Panel className="max-w-3xl">
-        {isLoading ? <PanelRowsSkeleton rows={5} /> : null}
+        {isLoading ? (
+          <PanelRowsSkeleton rows={5} rowClassName="h-17 md:h-12" />
+        ) : null}
         {error ? <PanelError what="your account" /> : null}
         {user ? (
           <>

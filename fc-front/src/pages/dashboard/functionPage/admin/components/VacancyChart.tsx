@@ -55,7 +55,8 @@ export function VacancyChart({ className }: { className?: string }) {
     return (
       <Panel className={className}>
         <PanelHeader title="Occupancy" meta={`${month} overview`} />
-        <Skeleton className="h-60 flex-1" />
+        <Skeleton className="min-h-60 flex-1" />
+        <Skeleton className="h-22 md:h-8" />
       </Panel>
     )
   }
