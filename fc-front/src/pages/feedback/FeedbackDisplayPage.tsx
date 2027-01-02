@@ -141,7 +141,7 @@ export function FeedbackDisplayPage() {
   return (
     <div className="flex flex-col gap-4 md:gap-5">
       <PageHeader title="Feedback">
-        {!isPending
+        {live.status === 'ready'
           ? `${countLabel(all.length, 'response')} across ${countLabel(stalls.length, 'stall')}. Average rating ${average.toFixed(1)} of 4, with ${unhappy} unhappy or angry.`
           : 'What customers say about each stall.'}
       </PageHeader>
